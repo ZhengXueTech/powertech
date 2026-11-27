@@ -120,14 +120,18 @@
     background: #262a31; color: #fff; cursor: pointer; touch-action: none; min-width: 92px; text-align: center; }
   body.timerOn #timer { display: inline-block; }
   #timer.idle { color: var(--muted); }
-  #timer.warn2, #timer.warn3, #timer.done { color: #ffb3b5; }
-  #timer.warn3, #timer.done { font-size: 32px; }
+  #timer.st1 { color: #ffc08a; }
+  #timer.st2 { color: #ffe680; }
+  #timer.st3, #timer.st4, #timer.done { color: #ffb3b5; }
+  #timer.st4, #timer.done { font-size: 32px; }
   #timerBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #fff; }
   #frame { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow .3s; }
-  #frame.s1 { box-shadow: inset 0 0 0 6px #f2b630; }
-  #frame.s2 { box-shadow: inset 0 0 0 10px #e5484d; }
-  #frame.s3 { animation: framePulse .7s steps(1) infinite; }
-  #frame.s4 { box-shadow: inset 0 0 0 14px #e5484d; }
+  /* 1:30 橘 → 1:00 黃 → 0:30 紅 → 0:20 紅框閃 → 時間到 紅框常亮 */
+  #frame.s1 { box-shadow: inset 0 0 0 6px #f08a3c; }
+  #frame.s2 { box-shadow: inset 0 0 0 8px #ffe14d; }
+  #frame.s3 { box-shadow: inset 0 0 0 10px #e5484d; }
+  #frame.s4 { animation: framePulse .7s steps(1) infinite; }
+  #frame.s5 { box-shadow: inset 0 0 0 14px #e5484d; }
   @keyframes framePulse { 0% { box-shadow: inset 0 0 0 14px #e5484d; } 50% { box-shadow: inset 0 0 0 5px #7a1f22; } }
 
   /* ---------- 測試版：點放（微調）---------- */
@@ -238,8 +242,8 @@
       <option value="tap">點一下計時數字開始</option>
       <option value="auto">第一次按控制鍵自動開始</option>
     </select></label>
-    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（60／30／10 秒）</label>
-    <label><input type="checkbox" id="tmVib"> 震動提醒（60／30／10 秒、時間到）</label>
+    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（1:30 橘、1:00 黃、0:30 紅、0:20 閃爍）</label>
+    <label><input type="checkbox" id="tmVib"> 震動提醒（每次換顏色、時間到）</label>
     <p>操作：計時數字點一下開始，長按 1.5 秒歸零。</p>
 
     <h3>點放微調（實驗）</h3>
@@ -367,6 +371,8 @@ function currentByte(now = performance.now()) {
   for (const a of acts) if (!actStart.has(a)) actStart.set(a, now);
   for (const a of [...actStart.keys()]) if (!acts.has(a)) actStart.delete(a);
   for (const a of acts) if (fineGate(a, now)) m |= bitFor(a);
+  // 滾刷常開＋點動：按「吐球」只吐一小段，吐完立刻回到常開收球（不要整個停住）
+  if (brushLatch && fineMode === 'jog' && acts.has('BRUSH_OUT') && !fineGate('BRUSH_OUT', now)) m |= bitFor('BRUSH_IN');
   return m;
 }
 function showByte(b) {
@@ -654,18 +660,18 @@ var tm, tmState = 'idle', tmEnd = 0, tmStage = 0;   // var：讓 render() 在宣
 tm = { on: false, dur: 180, start: 'tap', frame: true, vib: false, ...store.get('timer', {}) };
 function saveTm() { store.set('timer', tm); }
 const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-const stageOf = left => left <= 0 ? 4 : left <= 10 ? 3 : left <= 30 ? 2 : left <= 60 ? 1 : 0;
+const stageOf = left => left <= 0 ? 5 : left <= 20 ? 4 : left <= 30 ? 3 : left <= 60 ? 2 : left <= 90 ? 1 : 0;
 function tmLeft(now = performance.now()) { return tmState === 'idle' ? tm.dur : Math.max(0, (tmEnd - now) / 1000); }
 function vib(p) { if (tm.vib) try { navigator.vibrate?.(p); } catch (e) {} }
 function tmRender() {
   document.body.classList.toggle('timerOn', tm.on);
   const left = tmLeft();
   const stage = tm.on && tmState !== 'idle' ? stageOf(left) : 0;
-  if (tmState === 'run' && stage > tmStage) vib(stage === 4 ? [300, 120, 300] : 200);   // 進入新階段才震
+  if (tmState === 'run' && stage > tmStage) vib(stage === 5 ? [300, 120, 300] : 200);   // 進入新階段才震
   tmStage = stage;
   if (tmState === 'run' && left <= 0) tmState = 'done';
-  $('timerText').textContent = stage === 4 ? '時間到' : fmtTime(Math.ceil(left));
-  $('timer').className = tmState === 'idle' ? 'idle' : ['', 'warn1', 'warn2', 'warn3', 'done'][stage];
+  $('timerText').textContent = stage === 5 ? '時間到' : fmtTime(Math.ceil(left));
+  $('timer').className = tmState === 'idle' ? 'idle' : ['', 'st1', 'st2', 'st3', 'st4', 'done'][stage];
   $('frame').className = tm.on && tm.frame && stage ? 's' + stage : '';
 }
 function tmTick() { tmRender(); if (tmState === 'run') requestAnimationFrame(tmTick); }
