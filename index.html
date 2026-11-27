@@ -44,6 +44,15 @@
   #btnInstall { margin-top: 20px; width: 100%; padding: 14px; border: 0; border-radius: 12px; font-size: 16px;
     font-weight: 700; font-family: inherit; background: var(--accent); color: #2a1d00; cursor: pointer; }
   #installed { margin-top: 20px; padding: 10px 14px; border-radius: 10px; background: #1f3d2b; color: var(--ok); font-size: 14px; }
+  .apk { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .apk img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+  .apk .txt { flex: 1; min-width: 200px; }
+  .apk h2 { margin: 0 0 4px; font-size: 17px; }
+  .apk p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .apk p a { color: var(--muted); }
+  .apk .dl { padding: 12px 18px; border-radius: 10px; background: var(--ok); color: #08130c; font-weight: 700;
+    text-decoration: none; white-space: nowrap; }
   footer { margin-top: 36px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.8; }
   footer a { color: var(--muted); }
 </style>
@@ -58,6 +67,18 @@
   <button id="btnInstall" hidden>📲 安裝到手機（可離線使用）</button>
   <div id="installed" hidden>✅ 已安裝為 App，可離線使用</div>
 
+  <!-- Android App 下載（固定檔名，永遠指向最新版） -->
+  <div class="apk" id="apkBox">
+    <img src="icons/icon-192.png" alt="">
+    <div class="txt">
+      <h2>Android App：ZhengXue 遙控器</h2>
+      <p>內容跟網頁版一樣，會自動更新。安裝時請允許「安裝不明來源的應用程式」；
+         裝好後請<b>先連網打開一次</b>，之後才能離線使用。需要手機有 Chrome。
+         <a href="https://github.com/ZhengXueTech/powertech/releases/latest">版本說明</a></p>
+    </div>
+    <a class="dl" href="https://github.com/ZhengXueTech/powertech/releases/latest/download/ZhengXue-Remote.apk">⬇ 下載 App</a>
+  </div>
+
   <div class="grid" id="grid"></div>
 
   <div class="notice">
@@ -65,7 +86,7 @@
     ・請用 <b>Android 手機或電腦的 Chrome／Edge</b> 開啟；iPhone／iPad 不支援網頁藍牙，請改用<b>萬用遙控器的 Wi-Fi 手機控制</b>。<br>
     ・小車一次只能連一個裝置，請先<b>關閉原廠 App 的連線</b>。<br>
     ・若從 Google 協作平台點進來，請在<b>新分頁</b>開啟，嵌入框架內無法使用藍牙。<br>
-    ・<b>離線使用：</b>有網路時用 Chrome 開一次，點右上角 ⋮ →「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」，之後斷網也能從主畫面開啟。
+    ・<b>離線使用：</b>安裝上方的 Android App，或用 Chrome 點右上角 ⋮ →「<b>安裝應用程式</b>」。兩種都要<b>有網路時先開一次</b>，之後斷網也能開啟。
   </div>
 
   <footer>
@@ -131,7 +152,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // 「安裝到手機」按鈕：Chrome 的安裝提示跳過後，可以從這裡再叫出來
 let installEvt = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
-if (standalone) document.getElementById('installed').hidden = false;
+if (standalone) { document.getElementById('installed').hidden = false; document.getElementById('apkBox').hidden = true; }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvt = e;
   document.getElementById('btnInstall').hidden = false;
