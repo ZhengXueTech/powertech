@@ -113,6 +113,37 @@
   #toast.show { opacity: 1; }
   #btnLock { background: #3a2a10 !important; color: var(--wheel-on) !important; border-color: #6b4f1a !important; }
 
+  /* ---------- 計時器 ---------- */
+  #timer { display: none; position: relative; overflow: hidden; font-family: ui-monospace, Consolas, monospace;
+    font-size: 26px; font-weight: 800; line-height: 1; padding: 6px 12px; border-radius: 10px;
+    background: #262a31; color: #fff; cursor: pointer; touch-action: none; min-width: 92px; text-align: center; }
+  body.timerOn #timer { display: inline-block; }
+  #timer.idle { color: var(--muted); }
+  #timer.st1 { color: #ffe680; }
+  #timer.st2 { color: #ffc08a; }
+  #timer.st3, #timer.st4, #timer.done { color: #ffb3b5; }
+  #timer.st4, #timer.done { font-size: 32px; }
+  #timerBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #fff; }
+  #frame { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow .3s; }
+  /* 1:30 黃 → 1:00 橘 → 0:30 紅 → 0:20 紅框閃 → 時間到 紅框常亮（越後面越急）*/
+  #frame.s1 { box-shadow: inset 0 0 0 6px #ffe14d; }
+  #frame.s2 { box-shadow: inset 0 0 0 8px #f08a3c; }
+  #frame.s3 { box-shadow: inset 0 0 0 10px #e5484d; }
+  #frame.s4 { animation: framePulse .7s steps(1) infinite; }
+  #frame.s5 { box-shadow: inset 0 0 0 14px #e5484d; }
+  @keyframes framePulse { 0% { box-shadow: inset 0 0 0 14px #e5484d; } 50% { box-shadow: inset 0 0 0 5px #7a1f22; } }
+
+  /* ---------- 點放（微調）---------- */
+  #btnFine { display: none; }
+  body.fineOn #btnFine { display: inline-block; }
+  #btnFine.jog { background: #1f4a33 !important; color: #b9f5d0 !important; border-color: #2f7a52 !important; }
+  #btnFine.slow { background: #4a3a14 !important; color: #ffe39a !important; border-color: #7a6021 !important; }
+  .sheet select.s { background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 15px; margin-left: auto; }
+  .sheet input[type=range] { flex: 1; }
+  .sheet .val { min-width: 64px; text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .sheet .chk { display: inline-flex; gap: 4px; align-items: center; border: 0; padding: 4px 8px 4px 0; }
+  #fineStat { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--aux-on); }
+
   #unsupported { display: none; padding: 14px; background: #3a1d1f; color: #ffc9cb; font-size: 14px; line-height: 1.6; }
 
   /* 直式手機：改成上下排列，輪子在左右兩側 */
@@ -134,7 +165,9 @@
   <a href="../" id="backLink" title="回工具選單">‹ 選單</a>
   <span class="dot" id="dot"></span>
   <span id="devName">未連線</span>
+  <span id="timer" class="idle" title="點一下開始；長按 1.5 秒歸零"><span id="timerText">3:00</span><i id="timerBar"></i></span>
   <span id="byteView">00 · 00000000</span>
+  <button id="btnFine" title="切換：正常／點動／慢速（鍵盤 F）">微調：正常</button>
   <button class="primary" id="btnConnect">連線</button>
   <button class="danger" id="btnDisconnect" hidden>斷線</button>
   <button id="btnLock">🔒 比賽模式</button>
@@ -143,6 +176,7 @@
 </header>
 <div id="refull">比賽模式中：點這裡回到全螢幕</div>
 <div id="toast"></div>
+<div id="frame"></div>
 
 <main>
   <!-- 左輪 M4 -->
@@ -198,12 +232,40 @@
     <p>連線後按住按鈕，直接測試控制板的每個孔位（不受上面設定影響），用來找出哪個孔正常。</p>
     <div class="testGrid" id="testGrid"></div>
 
+    <h3>計時器</h3>
+    <p>手機上的時間只是提醒，正式時間以裁判為準。時間到不會停車，遙控照常可用。</p>
+    <label><input type="checkbox" id="tmOn"> 顯示倒數計時</label>
+    <label>時間長度 <select class="s" id="tmDur"></select></label>
+    <label>開始方式 <select class="s" id="tmStart">
+      <option value="tap">點一下計時數字開始</option>
+      <option value="auto">第一次按控制鍵自動開始</option>
+    </select></label>
+    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（1:30 黃、1:00 橘、0:30 紅、0:20 閃爍）</label>
+    <label><input type="checkbox" id="tmVib"> 震動提醒（每次換顏色、時間到）</label>
+    <p>操作：計時數字點一下開始，長按 1.5 秒歸零。</p>
+
+    <h3>點放微調</h3>
+    <p>協定只有轉／停，這裡用快速「轉、停」切換讓馬達變慢。請先把車架高測試。點動＝按一下只轉一小段；慢速＝按住時轉、停交替。</p>
+    <label><input type="checkbox" id="fnOn"> 在上方顯示「微調」切換鈕（鍵盤 <kbd>F</kbd>）</label>
+    <label style="flex-wrap:wrap">套用到
+      <span class="chk"><input type="checkbox" data-fine="L"> 左輪</span>
+      <span class="chk"><input type="checkbox" data-fine="R"> 右輪</span>
+      <span class="chk"><input type="checkbox" data-fine="BRUSH"> 滾刷</span>
+      <span class="chk"><input type="checkbox" data-fine="DOOR"> 後門</span>
+    </label>
+    <label>點動時間 <input type="range" id="fnJog" min="30" max="400" step="10"><span class="val" id="fnJogV"></span></label>
+    <label>慢速：轉 <input type="range" id="fnOnMs" min="20" max="300" step="10"><span class="val" id="fnOnMsV"></span></label>
+    <label>慢速：停 <input type="range" id="fnOffMs" min="20" max="300" step="10"><span class="val" id="fnOffMsV"></span></label>
+    <p id="fnInfo"></p>
+    <p>藍牙實測（連線後按住控制鍵觀察）：<span id="fineStat">尚未連線</span></p>
+    <div class="row" style="margin-top:4px"><button id="fnReset" style="background:#2b3038;color:var(--text)">恢復預設數值</button></div>
+
     <h3>其他</h3>
     <label><input type="checkbox" id="showAll"> 搜尋時顯示所有藍牙裝置（不限 PT- 開頭）</label>
     <label>名稱開頭 <input type="text" id="prefix" value="PT-"></label>
     <p style="margin-top:14px">
       鍵盤：左輪 <kbd>W</kbd>/<kbd>S</kbd>　右輪 <kbd>↑</kbd>/<kbd>↓</kbd>（或 <kbd>I</kbd>/<kbd>K</kbd>）<br>
-      滾刷 <kbd>Q</kbd>/<kbd>E</kbd>　後門 <kbd>Z</kbd>/<kbd>C</kbd>　滾刷常開 <kbd>R</kbd><br>
+      滾刷 <kbd>Q</kbd>/<kbd>E</kbd>　後門 <kbd>Z</kbd>/<kbd>C</kbd>　滾刷常開 <kbd>R</kbd>　微調切換 <kbd>F</kbd><br>
       遊戲手把：左搖桿上下＝左輪、右搖桿上下＝右輪、LB/RB＝滾刷、LT/RT＝後門、A＝滾刷常開
     </p>
     <div class="row">
@@ -271,6 +333,29 @@ const keyActs = new Set();
 let padActs = new Set();
 let brushLatch = false;
 
+// ===== 點放微調（實驗）=====
+// 協定只有轉／停 → 用時間切換「轉、停」模擬慢速
+//   點動 jog ：按下後只轉 fine.jog 毫秒，之後就算繼續按著也停
+//   慢速 slow：按住時「轉 fine.on 毫秒 → 停 fine.off 毫秒」循環
+const FINE_DEF = { show: false, targets: { L: true, R: true, BRUSH: false, DOOR: false }, jog: 120, on: 80, off: 80 };
+const fineSaved = store.get('fine', {});
+const fine = { ...FINE_DEF, ...fineSaved, targets: { ...FINE_DEF.targets, ...(fineSaved.targets || {}) } };
+function saveFine() { store.set('fine', fine); }
+const FINE_MODES = ['normal', 'jog', 'slow'];
+const FINE_NAME = { normal: '正常', jog: '點動', slow: '慢速' };
+let fineMode = 'normal';
+const actStart = new Map();   // 動作 → 開始按下的時間
+
+function fineGate(act, now) {
+  if (fineMode === 'normal') return true;
+  const fn = ACT[act][0];
+  if (!fine.targets[fn]) return true;
+  if (act === 'BRUSH_IN' && brushLatch) return true;   // 滾刷常開不受影響
+  const t = now - (actStart.get(act) ?? now);
+  if (fineMode === 'jog') return t < fine.jog;
+  return (t % (fine.on + fine.off)) < fine.on;         // 從「轉」開始
+}
+
 function currentActs() {
   const s = new Set([...touchActs.values(), ...keyActs, ...padActs]);
   if (brushLatch && !s.has('BRUSH_OUT')) s.add('BRUSH_IN');
@@ -278,10 +363,18 @@ function currentActs() {
   return s;
 }
 let testBits = 0;   // 設定頁「馬達測試」用
-function currentByte() {
+function currentByte(now = performance.now()) {
   let m = testBits;
-  for (const a of currentActs()) m |= bitFor(a);
+  const acts = currentActs();
+  for (const a of acts) if (!actStart.has(a)) actStart.set(a, now);
+  for (const a of [...actStart.keys()]) if (!acts.has(a)) actStart.delete(a);
+  for (const a of acts) if (fineGate(a, now)) m |= bitFor(a);
+  // 滾刷常開＋點動：按「吐球」只吐一小段，吐完立刻回到常開收球（不要整個停住）
+  if (brushLatch && fineMode === 'jog' && acts.has('BRUSH_OUT') && !fineGate('BRUSH_OUT', now)) m |= bitFor('BRUSH_IN');
   return m;
+}
+function showByte(b) {
+  $('byteView').textContent = b.toString(16).toUpperCase().padStart(2, '0') + ' · ' + b.toString(2).padStart(8, '0');
 }
 
 // ---- 畫面更新 ----
@@ -290,10 +383,11 @@ const btnEls = [...document.querySelectorAll('.btn[data-act]')];
 function render() {
   const acts = currentActs();
   for (const el of btnEls) el.classList.toggle('on', acts.has(el.dataset.act));
-  const b = currentByte();
-  $('byteView').textContent = b.toString(16).toUpperCase().padStart(2, '0') + ' · ' + b.toString(2).padStart(8, '0');
+  showByte(currentByte());
   $('brushLatch').classList.toggle('on', brushLatch);
   $('brushLatch').textContent = '常開：' + (brushLatch ? '開' : '關');
+  // 計時器「第一次按控制鍵自動開始」（只算真的按下的鍵，不算滾刷常開）
+  if (tm && tm.on && tm.start === 'auto' && tmState === 'idle' && (touchActs.size || keyActs.size || padActs.size)) tmStartRun();
 }
 
 // ---- 觸控（支援多指同時按）----
@@ -319,6 +413,7 @@ window.addEventListener('keydown', e => {
   if ($('settings').classList.contains('show')) return;
   const k = e.key.toLowerCase();
   if (k === 'r' && !e.repeat) { brushLatch = !brushLatch; render(); sendNow(); return; }
+  if (k === 'f' && !e.repeat) { if (fine.show) cycleFine(); return; }
   if (KEYMAP[k]) { e.preventDefault(); keyActs.add(KEYMAP[k]); render(); sendNow(); }
 });
 window.addEventListener('keyup', e => {
@@ -369,20 +464,38 @@ function setStatus(state, text) {
   $('btnDisconnect').hidden = state !== 'on';
 }
 
+// 藍牙送出統計（點放實驗用）：每秒送出次數、每筆耗時、因為來不及送而合併的次數
+const bleStat = { n: 0, sum: 0, max: 0, merged: 0 };
 async function writeByte(b) {
   if (!chr) return;
-  if (writing) { pending = true; return; }   // 上一筆還沒送完，只保留最新狀態
+  if (writing) { pending = true; bleStat.merged++; return; }   // 上一筆還沒送完，只保留最新狀態
   writing = true;
+  const t0 = performance.now();
   try {
     const data = new Uint8Array([b]);
     if (chr.writeValueWithoutResponse) await chr.writeValueWithoutResponse(data);
     else await chr.writeValue(data);
   } catch (e) { console.warn('寫入失敗', e); }
+  const dt = performance.now() - t0;
+  bleStat.n++; bleStat.sum += dt; bleStat.max = Math.max(bleStat.max, dt);
   writing = false;
-  if (pending) { pending = false; writeByte(currentByte()); }
+  if (pending) { pending = false; writeByte(lastByte = currentByte()); }
 }
-function sendNow() { writeByte(currentByte()); }
-setInterval(() => { if (chr) writeByte(currentByte()); }, SEND_MS);   // 跟原廠 App 一樣持續送
+let lastByte = -1;
+function sendNow() { lastByte = currentByte(); writeByte(lastByte); }
+setInterval(() => { if (chr) writeByte(lastByte = currentByte()); }, SEND_MS);   // 跟原廠 App 一樣持續送
+// 點動／慢速：每 10ms 檢查一次，位元組一變就立刻送，不等 60ms
+setInterval(() => {
+  if (fineMode === 'normal') return;
+  const b = currentByte();
+  if (b !== lastByte) { lastByte = b; showByte(b); writeByte(b); }
+}, 10);
+setInterval(() => {
+  const s = $('fineStat'); if (!s) return;
+  if (!chr) { s.textContent = '尚未連線'; }
+  else s.textContent = `每秒送出 ${bleStat.n} 次・平均 ${bleStat.n ? (bleStat.sum / bleStat.n).toFixed(1) : '-'} ms・最長 ${bleStat.max.toFixed(1)} ms・來不及合併 ${bleStat.merged} 次`;
+  bleStat.n = 0; bleStat.sum = 0; bleStat.max = 0; bleStat.merged = 0;
+}, 1000);
 
 async function connect() {
   if (!navigator.bluetooth) { $('unsupported').style.display = 'block'; return; }
@@ -537,6 +650,104 @@ function holdTick() {
 function holdEnd() { cancelAnimationFrame(holdRaf); $('lockBar').style.width = '0'; }
 $('lockBadge').addEventListener('pointerdown', e => { e.preventDefault(); holdStart = performance.now(); holdTick(); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('lockBadge').addEventListener(ev, holdEnd));
+
+// ================= 倒數計時器 =================
+// 用「結束時間 − 現在」計算，手機卡頓或切出去再回來也不會跑掉
+// 時間到只提醒、不停車（正式時間以裁判為準）
+var tm, tmState = 'idle', tmEnd = 0, tmStage = 0;   // var：讓 render() 在宣告前被呼叫也不會出錯
+tm = { on: false, dur: 180, start: 'tap', frame: true, vib: false, ...store.get('timer', {}) };
+function saveTm() { store.set('timer', tm); }
+const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const stageOf = left => left <= 0 ? 5 : left <= 20 ? 4 : left <= 30 ? 3 : left <= 60 ? 2 : left <= 90 ? 1 : 0;
+function tmLeft(now = performance.now()) { return tmState === 'idle' ? tm.dur : Math.max(0, (tmEnd - now) / 1000); }
+function vib(p) { if (tm.vib) try { navigator.vibrate?.(p); } catch (e) {} }
+function tmRender() {
+  document.body.classList.toggle('timerOn', tm.on);
+  const left = tmLeft();
+  const stage = tm.on && tmState !== 'idle' ? stageOf(left) : 0;
+  if (tmState === 'run' && stage > tmStage) vib(stage === 5 ? [300, 120, 300] : 200);   // 進入新階段才震
+  tmStage = stage;
+  if (tmState === 'run' && left <= 0) tmState = 'done';
+  $('timerText').textContent = stage === 5 ? '時間到' : fmtTime(Math.ceil(left));
+  $('timer').className = tmState === 'idle' ? 'idle' : ['', 'st1', 'st2', 'st3', 'st4', 'done'][stage];
+  $('frame').className = tm.on && tm.frame && stage ? 's' + stage : '';
+}
+function tmTick() { tmRender(); if (tmState === 'run') requestAnimationFrame(tmTick); }
+function tmStartRun() {
+  if (!tm.on || tmState !== 'idle') return;
+  tmState = 'run';
+  tmEnd = performance.now() + tm.dur * 1000;
+  tmStage = stageOf(tm.dur);       // 開始時已在的階段不震
+  tmTick();
+}
+function tmReset() { tmState = 'idle'; tmStage = 0; tmRender(); toast('計時已歸零'); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tmState === 'run') tmTick(); });
+
+// 計時數字：點一下開始、長按 1.5 秒歸零
+let tmHoldStart = 0, tmHoldRaf = 0, tmHolding = false;
+function tmHoldTick() {
+  const p = Math.min(1, (performance.now() - tmHoldStart) / 1500);
+  $('timerBar').style.width = (p * 100) + '%';
+  if (p >= 1) { tmHolding = false; $('timerBar').style.width = '0'; tmReset(); return; }
+  tmHoldRaf = requestAnimationFrame(tmHoldTick);
+}
+$('timer').addEventListener('pointerdown', e => {
+  e.preventDefault(); $('timer').setPointerCapture?.(e.pointerId);
+  tmHolding = true; tmHoldStart = performance.now(); tmHoldTick();
+});
+function tmHoldEnd(isUp) {
+  if (!tmHolding) return;
+  tmHolding = false; cancelAnimationFrame(tmHoldRaf); $('timerBar').style.width = '0';
+  if (isUp && performance.now() - tmHoldStart < 400) tmStartRun();   // 短按＝開始
+}
+$('timer').addEventListener('pointerup', () => tmHoldEnd(true));
+['pointercancel', 'lostpointercapture'].forEach(ev => $('timer').addEventListener(ev, () => tmHoldEnd(false)));
+
+// 計時設定
+for (let s = 60; s <= 300; s += 30) $('tmDur').add(new Option(fmtTime(s), s));
+$('tmOn').checked = tm.on; $('tmDur').value = tm.dur; $('tmStart').value = tm.start;
+$('tmFrame').checked = tm.frame; $('tmVib').checked = tm.vib;
+$('tmOn').addEventListener('change', () => { tm.on = $('tmOn').checked; if (!tm.on) { tmState = 'idle'; tmStage = 0; } saveTm(); tmRender(); });
+$('tmDur').addEventListener('change', () => { tm.dur = +$('tmDur').value; saveTm(); tmRender(); });
+$('tmStart').addEventListener('change', () => { tm.start = $('tmStart').value; saveTm(); });
+$('tmFrame').addEventListener('change', () => { tm.frame = $('tmFrame').checked; saveTm(); tmRender(); });
+$('tmVib').addEventListener('change', () => { tm.vib = $('tmVib').checked; saveTm(); if (tm.vib) vib(150); });
+tmRender();
+
+// ================= 點放微調 =================
+function setFine(mode) {
+  fineMode = mode;
+  const b = $('btnFine');
+  b.className = mode === 'normal' ? '' : mode;
+  b.textContent = '微調：' + FINE_NAME[mode];
+  render(); sendNow();
+}
+function cycleFine() {
+  const m = FINE_MODES[(FINE_MODES.indexOf(fineMode) + 1) % FINE_MODES.length];
+  setFine(m);
+  toast('微調：' + FINE_NAME[m] + (m === 'normal' ? '' : '（' + Object.keys(fine.targets).filter(k => fine.targets[k]).map(k => FUNC_NAME[k]).join('、') + '）'));
+}
+$('btnFine').addEventListener('click', cycleFine);
+function fineUI() {
+  document.body.classList.toggle('fineOn', fine.show);
+  $('fnOn').checked = fine.show;
+  for (const cb of document.querySelectorAll('input[data-fine]')) cb.checked = !!fine.targets[cb.dataset.fine];
+  $('fnJog').value = fine.jog; $('fnJogV').textContent = fine.jog + ' ms';
+  $('fnOnMs').value = fine.on; $('fnOnMsV').textContent = fine.on + ' ms';
+  $('fnOffMs').value = fine.off; $('fnOffMsV').textContent = fine.off + ' ms';
+  const duty = Math.round(fine.on / (fine.on + fine.off) * 100);
+  const hz = (1000 / (fine.on + fine.off)).toFixed(1);
+  let info = `慢速 ≈ ${duty}% 的時間在轉，每秒切換約 ${hz} 次。`;
+  if (Math.min(fine.on, fine.off) < 40) info += ' ⚠ 低於 40 ms 時，藍牙可能來不及送，實際節奏會不準（看下方「來不及合併」次數）。';
+  $('fnInfo').textContent = info;
+}
+$('fnOn').addEventListener('change', () => { fine.show = $('fnOn').checked; if (!fine.show) setFine('normal'); saveFine(); fineUI(); });
+for (const cb of document.querySelectorAll('input[data-fine]'))
+  cb.addEventListener('change', () => { fine.targets[cb.dataset.fine] = cb.checked; saveFine(); fineUI(); });
+[['fnJog', 'jog'], ['fnOnMs', 'on'], ['fnOffMs', 'off']].forEach(([id, k]) =>
+  $(id).addEventListener('input', () => { fine[k] = +$(id).value; saveFine(); fineUI(); }));
+$('fnReset').addEventListener('click', () => { Object.assign(fine, JSON.parse(JSON.stringify(FINE_DEF))); saveFine(); fineUI(); });
+fineUI();
 
 if (!navigator.bluetooth) $('unsupported').style.display = 'block';
 render();
