@@ -44,6 +44,15 @@
   #btnInstall { margin-top: 20px; width: 100%; padding: 14px; border: 0; border-radius: 12px; font-size: 16px;
     font-weight: 700; font-family: inherit; background: var(--accent); color: #2a1d00; cursor: pointer; }
   #installed { margin-top: 20px; padding: 10px 14px; border-radius: 10px; background: #1f3d2b; color: var(--ok); font-size: 14px; }
+  .apk { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .apk img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+  .apk .txt { flex: 1; min-width: 200px; }
+  .apk h2 { margin: 0 0 4px; font-size: 17px; }
+  .apk p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .apk p a { color: var(--muted); }
+  .apk .dl { padding: 12px 18px; border-radius: 10px; background: var(--ok); color: #08130c; font-weight: 700;
+    text-decoration: none; white-space: nowrap; }
   footer { margin-top: 36px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.8; }
   footer a { color: var(--muted); }
 </style>
@@ -58,14 +67,26 @@
   <button id="btnInstall" hidden>📲 安裝到手機（可離線使用）</button>
   <div id="installed" hidden>✅ 已安裝為 App，可離線使用</div>
 
+  <!-- Android App 下載（固定檔名，永遠指向最新版） -->
+  <div class="apk" id="apkBox">
+    <img src="icons/icon-192.png" alt="">
+    <div class="txt">
+      <h2>Android App：ZhengXue 遙控器</h2>
+      <p>內容跟網頁版一樣，會自動更新。安裝時請允許「安裝不明來源的應用程式」；
+         裝好後請<b>先連網打開一次</b>，之後才能離線使用。需要手機有 Chrome。
+         <a href="https://github.com/ZhengXueTech/powertech/releases/latest">版本說明</a></p>
+    </div>
+    <a class="dl" href="https://github.com/ZhengXueTech/powertech/releases/latest/download/ZhengXue-Remote.apk">⬇ 下載 App</a>
+  </div>
+
   <div class="grid" id="grid"></div>
 
   <div class="notice">
     <b>使用藍牙工具（清道達人遙控器）前：</b><br>
-    ・請用 <b>Android 手機或電腦的 Chrome／Edge</b> 開啟；iPhone／iPad 請安裝免費的 <b>Bluefy</b> 瀏覽器。<br>
+    ・請用 <b>Android 手機或電腦的 Chrome／Edge</b> 開啟；iPhone／iPad 不支援網頁藍牙，請改用<b>萬用遙控器的 Wi-Fi 手機控制</b>。<br>
     ・小車一次只能連一個裝置，請先<b>關閉原廠 App 的連線</b>。<br>
     ・若從 Google 協作平台點進來，請在<b>新分頁</b>開啟，嵌入框架內無法使用藍牙。<br>
-    ・<b>離線使用：</b>有網路時用 Chrome 開一次，點右上角 ⋮ →「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」，之後斷網也能從主畫面開啟。
+    ・<b>離線使用：</b>安裝上方的 Android App，或用 Chrome 點右上角 ⋮ →「<b>安裝應用程式</b>」。兩種都要<b>有網路時先開一次</b>，之後斷網也能開啟。
   </div>
 
   <footer>
@@ -95,9 +116,30 @@ const TOOLS = [
     tags: ['NEW', 'Arduino', 'PS2 手把']
   },
   {
+    icon: '📟',
+    title: '萬用遙控器（T-Display）',
+    desc: '用 LILYGO T-Display 自製清道達人遙控器：螢幕選單、按住才動、設定存在板子裡；開 Wi-Fi 熱點後 iPhone、iPad 也能用瀏覽器控制。含安裝教學與程式下載。',
+    path: 'tdisplay/',
+    tags: ['NEW', 'ESP32', 'iPhone／iPad 可用']
+  },
+  {
+    icon: '🎛️',
+    title: 'PT 控制器（通用版）',
+    desc: '從清道達人遙控器延伸的通用版：按鈕名稱可自訂，適用同樣藍牙協定的其他 PT 小車。含倒數計時、點動／慢速微調。',
+    path: 'pt-controller/',
+    tags: ['NEW', '藍牙', '名稱可自訂']
+  },
+  {
+    icon: '🚗',
+    title: '多車模式（測試）',
+    desc: '一支手機同時連多台清道達人，同步派送指令排隊形：群組、鏡像、每台左右輪速度校正、同步直走測試。適合成果展與教學，比賽請用一般遙控器。',
+    path: 'multicar/',
+    tags: ['測試', '藍牙', '多台同步']
+  },
+  {
     icon: '🛠️',
     title: '更多工具開發中',
-    desc: '例如：通訊協定說明、自製搖桿（T-Display）程式、練習計時器……',
+    desc: '例如：萬用遙控器外殼雷切檔、通訊協定說明、練習計時器……',
     path: '',
     tags: ['即將推出']
   }
@@ -124,7 +166,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // 「安裝到手機」按鈕：Chrome 的安裝提示跳過後，可以從這裡再叫出來
 let installEvt = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
-if (standalone) document.getElementById('installed').hidden = false;
+if (standalone) { document.getElementById('installed').hidden = false; document.getElementById('apkBox').hidden = true; }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvt = e;
   document.getElementById('btnInstall').hidden = false;

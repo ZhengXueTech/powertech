@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PT 控制器</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1d2026;
+    --line: #2c3038;
+    --text: #e8eaee;
+    --muted: #8a909c;
+    --wheel: #f2b630;
+    --wheel-on: #ffd970;
+    --aux: #4fb3d9;
+    --aux-on: #9fe0f7;
+    --ok: #3ccf7a;
+    --warn: #f08a3c;
+    --bad: #e5484d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none;
+    touch-action: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* ---------- 上方狀態列 ---------- */
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); flex: none; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.busy { background: var(--warn); }
+  #devName { font-weight: 700; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #backLink { color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 4px; }
+  #byteView { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--muted); margin-left: auto; }
+  header button { background: #2b3038; color: var(--text); border: 1px solid #3a404a; border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; font-family: inherit; cursor: pointer; }
+  header button.primary { background: var(--ok); color: #08130c; border-color: transparent; font-weight: 700; }
+  header button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+
+  /* ---------- 控制區 ---------- */
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 12px; padding: 12px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .colTitle { text-align: center; font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+  .btn { flex: 1; border-radius: 18px; border: 2px solid transparent; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; font-weight: 800; cursor: pointer;
+    transition: transform .05s, background .05s; min-height: 0; touch-action: none; }
+  .btn .big { font-size: clamp(28px, 7vmin, 56px); line-height: 1; }
+  .btn .small { font-size: clamp(11px, 2.4vmin, 15px); font-weight: 600; opacity: .8; }
+  .wheel { background: var(--wheel); color: #2a1d00; }
+  .wheel.on { background: var(--wheel-on); transform: scale(.97); box-shadow: 0 0 0 4px #fff3; }
+  .aux { background: #1f3a46; color: var(--aux-on); border-color: #2f5a6c; }
+  .aux.on { background: var(--aux); color: #062330; transform: scale(.97); }
+  .pair { display: flex; gap: 10px; flex: 1; min-height: 56px; }
+  .aux .big { font-size: clamp(22px, 5vmin, 40px); }
+  .center { justify-content: space-between; }
+  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+  .toggle { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px;
+    padding: 6px; border-radius: 10px; background: #262a31; cursor: pointer; }
+  .toggle.on { background: #24485a; color: var(--aux-on); }
+  .gHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .speedNote { text-align: center; font-size: 12px; color: var(--muted); }
+
+  /* ---------- 設定面板 ---------- */
+  #settings { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #settings.show { display: flex; }
+  .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+    width: min(440px, 100%); max-height: 90vh; overflow: auto; touch-action: pan-y; user-select: text; }
+  .sheet h2 { margin: 0 0 6px; font-size: 18px; }
+  .sheet p { color: var(--muted); font-size: 13px; margin: 4px 0 12px; line-height: 1.5; }
+  .sheet label { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .sheet input[type=checkbox] { width: 20px; height: 20px; }
+  .sheet input[type=text] { flex: 1; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 15px; }
+  .sheet .row { display: flex; gap: 8px; margin-top: 14px; }
+  .sheet .row button { flex: 1; padding: 10px; border-radius: 8px; border: 0; font-size: 15px; font-family: inherit; }
+  .sheet h3 { margin: 18px 0 4px; font-size: 15px; color: var(--wheel); }
+  table.map { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.map th { text-align: left; color: var(--muted); font-weight: 500; font-size: 13px; padding: 4px; }
+  table.map td { padding: 6px 4px; border-top: 1px solid var(--line); }
+  table.map select { background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 15px; }
+  table.map input { width: 20px; height: 20px; }
+  #mapWarn { color: var(--bad); font-size: 13px; min-height: 4px; margin-top: 6px; }
+  .testGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tbtn { background: #2b3038; border: 1px solid #3a404a; border-radius: 10px; padding: 12px 4px; text-align: center;
+    font-weight: 700; font-size: 14px; touch-action: none; cursor: pointer; }
+  .tbtn small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .tbtn.on { background: var(--wheel); color: #2a1d00; }
+  .tbtn.on small { color: #2a1d00; }
+  kbd { background: #2b3038; border: 1px solid #3a404a; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+
+  /* ---------- 比賽模式 ---------- */
+  body.locked #backLink, body.locked #btnSettings, body.locked #btnDisconnect,
+  body.locked #btnLock { display: none !important; }   /* 斷線時「連線」鈕仍會出現，比賽中可直接重連 */
+  #lockBadge { display: none; position: relative; overflow: hidden; margin-left: 4px;
+    background: #3a2a10; color: var(--wheel-on); border: 1px solid #6b4f1a; border-radius: 8px;
+    padding: 8px 12px; font-size: 13px; touch-action: none; cursor: pointer; }
+  body.locked #lockBadge { display: inline-flex; }
+  #lockBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--wheel-on); }
+  #refull { display: none; position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 20;
+    background: var(--warn); color: #1b0d00; font-weight: 700; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+  #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20;
+    background: #000d; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #btnLock { background: #3a2a10 !important; color: var(--wheel-on) !important; border-color: #6b4f1a !important; }
+
+  /* ---------- 測試版：計時器 ---------- */
+  #betaTag { background: #1f4a6e; color: #d6ecff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+  #timer { display: none; position: relative; overflow: hidden; font-family: ui-monospace, Consolas, monospace;
+    font-size: 26px; font-weight: 800; line-height: 1; padding: 6px 12px; border-radius: 10px;
+    background: #262a31; color: #fff; cursor: pointer; touch-action: none; min-width: 92px; text-align: center; }
+  body.timerOn #timer { display: inline-block; }
+  #timer.idle { color: var(--muted); }
+  #timer.st1 { color: #ffe680; }
+  #timer.st2 { color: #ffc08a; }
+  #timer.st3, #timer.st4, #timer.done { color: #ffb3b5; }
+  #timer.st4, #timer.done { font-size: 32px; }
+  #timerBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #fff; }
+  #frame { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow .3s; }
+  /* 1:30 黃 → 1:00 橘 → 0:30 紅 → 0:20 紅框閃 → 時間到 紅框常亮（越後面越急）*/
+  #frame.s1 { box-shadow: inset 0 0 0 6px #ffe14d; }
+  #frame.s2 { box-shadow: inset 0 0 0 8px #f08a3c; }
+  #frame.s3 { box-shadow: inset 0 0 0 10px #e5484d; }
+  #frame.s4 { animation: framePulse .7s steps(1) infinite; }
+  #frame.s5 { box-shadow: inset 0 0 0 14px #e5484d; }
+  @keyframes framePulse { 0% { box-shadow: inset 0 0 0 14px #e5484d; } 50% { box-shadow: inset 0 0 0 5px #7a1f22; } }
+
+  /* ---------- 測試版：點放（微調）---------- */
+  #btnFine { display: none; }
+  body.fineOn #btnFine { display: inline-block; }
+  #btnFine.jog { background: #1f4a33 !important; color: #b9f5d0 !important; border-color: #2f7a52 !important; }
+  #btnFine.slow { background: #4a3a14 !important; color: #ffe39a !important; border-color: #7a6021 !important; }
+  .sheet select.s { background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 15px; margin-left: auto; }
+  .sheet input[type=range] { flex: 1; }
+  .sheet .val { min-width: 64px; text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .sheet .chk { display: inline-flex; gap: 4px; align-items: center; border: 0; padding: 4px 8px 4px 0; }
+  #lblTable td:first-child, #lblTable th:first-child { white-space: nowrap; }
+  #fineStat { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--aux-on); }
+
+  #unsupported { display: none; padding: 14px; background: #3a1d1f; color: #ffc9cb; font-size: 14px; line-height: 1.6; }
+
+  /* 直式手機：改成上下排列，輪子在左右兩側 */
+  @media (orientation: portrait) {
+    main { grid-template-columns: 1fr 1fr; grid-template-rows: 1.4fr 1fr; }
+    #colCenter { grid-column: 1 / 3; grid-row: 2; flex-direction: row; }
+    #colCenter .group { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="unsupported">
+  這個瀏覽器不支援 Web Bluetooth。請用 <b>Android 手機或電腦的 Chrome / Edge</b> 開啟；
+  iPhone / iPad 請安裝免費的 <b>Bluefy</b> 瀏覽器再開這個網址。網址必須是 https 開頭。
+</div>
+
+<header>
+  <a href="../" id="backLink" title="回工具選單">‹ 選單</a>
+  <span class="dot" id="dot"></span>
+  <span id="devName">未連線</span>
+  <span id="betaTag">PT 控制器</span>
+  <span id="timer" class="idle" title="點一下開始；長按 1.5 秒歸零"><span id="timerText">3:00</span><i id="timerBar"></i></span>
+  <span id="byteView">00 · 00000000</span>
+  <button id="btnFine" title="切換：正常／點動／慢速（鍵盤 F）">微調：正常</button>
+  <button class="primary" id="btnConnect">連線</button>
+  <button class="danger" id="btnDisconnect" hidden>斷線</button>
+  <button id="btnLock">🔒 比賽模式</button>
+  <button id="btnSettings">設定</button>
+  <div id="lockBadge" title="長按 2 秒解除比賽模式"><span>🔒 長按解鎖</span><i id="lockBar"></i></div>
+</header>
+<div id="refull">比賽模式中：點這裡回到全螢幕</div>
+<div id="toast"></div>
+<div id="frame"></div>
+
+<main>
+  <!-- 左輪 M4 -->
+  <section class="col">
+    <div class="colTitle" id="tL">左輪 M4</div>
+    <div class="btn wheel" data-act="L_FWD"><span class="big">▲</span><span class="small" data-lbl="L_FWD">前進</span></div>
+    <div class="btn wheel" data-act="L_BACK"><span class="big">▼</span><span class="small" data-lbl="L_BACK">後退</span></div>
+  </section>
+
+  <!-- 中間：滾刷 M2、後門 M3 -->
+  <section class="col center" id="colCenter">
+    <div class="group">
+      <div class="gHead"><span class="colTitle" id="tBRUSH">滾刷 M2</span><span class="toggle" id="brushLatch">常開：關</span></div>
+      <div class="pair">
+        <div class="btn aux" data-act="BRUSH_IN"><span class="big">⟳</span><span class="small" data-lbl="BRUSH_IN">收球</span></div>
+        <div class="btn aux" data-act="BRUSH_OUT"><span class="big">⟲</span><span class="small" data-lbl="BRUSH_OUT">吐球</span></div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="colTitle" id="tDOOR">後門 M3</div>
+      <div class="pair">
+        <div class="btn aux" data-act="DOOR_A"><span class="big">＋</span><span class="small" data-lbl="DOOR_A">後門 +</span></div>
+        <div class="btn aux" data-act="DOOR_B"><span class="big">－</span><span class="small" data-lbl="DOOR_B">後門 −</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右輪 M1 -->
+  <section class="col">
+    <div class="colTitle" id="tR">右輪 M1</div>
+    <div class="btn wheel" data-act="R_FWD"><span class="big">▲</span><span class="small" data-lbl="R_FWD">前進</span></div>
+    <div class="btn wheel" data-act="R_BACK"><span class="big">▼</span><span class="small" data-lbl="R_BACK">後退</span></div>
+  </section>
+</main>
+
+<div id="settings">
+  <div class="sheet">
+    <h2>設定</h2>
+    <h3>按鈕名稱</h3>
+    <p>PT 控制器可用在任何「1 個位元組＝1 顆按鈕」協定的 PT 小車。依你的車改名稱，主畫面會跟著換。</p>
+    <div class="row" style="margin-bottom:6px">
+      <button id="lblPresetGeneric" style="background:#2b3038;color:var(--text)">套用：通用</button>
+      <button id="lblPresetPT" style="background:#2b3038;color:var(--text)">套用：清道達人</button>
+    </div>
+    <table class="map" id="lblTable">
+      <tr><th>位置</th><th>名稱</th><th>正轉鍵</th><th>反轉鍵</th></tr>
+    </table>
+
+    <h3>馬達接線</h3>
+    <p>控制板某個孔位壞掉或沒力時，把馬達改插到別的孔，再在這裡選對應的 M 孔。方向相反就勾「反向」。<br>
+       套用對象：<b id="profName">預設</b>（連線後會自動記住每台車各自的設定）</p>
+    <table class="map">
+      <tr><th>功能</th><th>接在</th><th>反向</th></tr>
+      <tr><td data-fn="L">左輪</td><td><select data-f="L"></select></td><td><input type="checkbox" data-inv="L"></td></tr>
+      <tr><td data-fn="R">右輪</td><td><select data-f="R"></select></td><td><input type="checkbox" data-inv="R"></td></tr>
+      <tr><td data-fn="BRUSH">滾刷</td><td><select data-f="BRUSH"></select></td><td><input type="checkbox" data-inv="BRUSH"></td></tr>
+      <tr><td data-fn="DOOR">後門</td><td><select data-f="DOOR"></select></td><td><input type="checkbox" data-inv="DOOR"></td></tr>
+    </table>
+    <div id="mapWarn"></div>
+    <div class="row" style="margin-top:8px"><button id="btnReset" style="background:#2b3038;color:var(--text)">恢復預設接線</button></div>
+
+    <h3>馬達測試</h3>
+    <p>連線後按住按鈕，直接測試控制板的每個孔位（不受上面設定影響），用來找出哪個孔正常。</p>
+    <div class="testGrid" id="testGrid"></div>
+
+    <h3>計時器（測試）</h3>
+    <p>手機上的時間只是提醒，正式時間以裁判為準。時間到不會停車，遙控照常可用。</p>
+    <label><input type="checkbox" id="tmOn"> 顯示倒數計時</label>
+    <label>時間長度 <select class="s" id="tmDur"></select></label>
+    <label>開始方式 <select class="s" id="tmStart">
+      <option value="tap">點一下計時數字開始</option>
+      <option value="auto">第一次按控制鍵自動開始</option>
+    </select></label>
+    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（1:30 黃、1:00 橘、0:30 紅、0:20 閃爍）</label>
+    <label><input type="checkbox" id="tmVib"> 震動提醒（每次換顏色、時間到）</label>
+    <p>操作：計時數字點一下開始，長按 1.5 秒歸零。</p>
+
+    <h3>點放微調（實驗）</h3>
+    <p>協定只有轉／停，這裡用快速「轉、停」切換讓馬達變慢。請先把車架高測試。點動＝按一下只轉一小段；慢速＝按住時轉、停交替。</p>
+    <label><input type="checkbox" id="fnOn"> 在上方顯示「微調」切換鈕（鍵盤 <kbd>F</kbd>）</label>
+    <label style="flex-wrap:wrap">套用到
+      <span class="chk"><input type="checkbox" data-fine="L"> <span data-fn="L">左輪</span></span>
+      <span class="chk"><input type="checkbox" data-fine="R"> <span data-fn="R">右輪</span></span>
+      <span class="chk"><input type="checkbox" data-fine="BRUSH"> <span data-fn="BRUSH">滾刷</span></span>
+      <span class="chk"><input type="checkbox" data-fine="DOOR"> <span data-fn="DOOR">後門</span></span>
+    </label>
+    <label>點動時間 <input type="range" id="fnJog" min="30" max="400" step="10"><span class="val" id="fnJogV"></span></label>
+    <label>慢速：轉 <input type="range" id="fnOnMs" min="20" max="300" step="10"><span class="val" id="fnOnMsV"></span></label>
+    <label>慢速：停 <input type="range" id="fnOffMs" min="20" max="300" step="10"><span class="val" id="fnOffMsV"></span></label>
+    <p id="fnInfo"></p>
+    <p>藍牙實測（連線後按住控制鍵觀察）：<span id="fineStat">尚未連線</span></p>
+    <div class="row" style="margin-top:4px"><button id="fnReset" style="background:#2b3038;color:var(--text)">恢復預設數值</button></div>
+
+    <h3>其他</h3>
+    <label><input type="checkbox" id="showAll"> 搜尋時顯示所有藍牙裝置（不限 PT- 開頭）</label>
+    <label>名稱開頭 <input type="text" id="prefix" value="PT-"></label>
+    <p style="margin-top:14px">
+      鍵盤：左輪 <kbd>W</kbd>/<kbd>S</kbd>　右輪 <kbd>↑</kbd>/<kbd>↓</kbd>（或 <kbd>I</kbd>/<kbd>K</kbd>）<br>
+      <span data-fn="BRUSH">滾刷</span> <kbd>Q</kbd>/<kbd>E</kbd>　<span data-fn="DOOR">後門</span> <kbd>Z</kbd>/<kbd>C</kbd>　<span data-fn="BRUSH">滾刷</span>常開 <kbd>R</kbd>　微調切換 <kbd>F</kbd><br>
+      遊戲手把：左搖桿上下＝<span data-fn="L">左輪</span>、右搖桿上下＝<span data-fn="R">右輪</span>、LB/RB＝<span data-fn="BRUSH">滾刷</span>、LT/RT＝<span data-fn="DOOR">後門</span>、A＝常開
+    </p>
+    <div class="row">
+      <button id="btnFull" style="background:#2b3038;color:var(--text)">全螢幕</button>
+      <button id="btnClose" style="background:var(--ok);color:#08130c;font-weight:700">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== PT 控制器 =====
+ * 由清道達人網頁遙控器改成通用版：按鈕名稱可自訂，適用同樣「1 位元組＝1 顆按鈕」協定（BLE FFE0/FFE1）的小車。
+ * 以下是清道達人的協定（由實際監聽 App 得到），也是預設接線：
+ * 連線後持續送 1 個位元組，每個位元代表一顆按鈕，放開 = 00
+ *   01 ˅  M1 右前輪    02 ˄  M1 右前輪
+ *   04 ‹  M2 滾刷      08 ›  M2 滾刷
+ *   10 −  M3 後門      20 +  M3 後門
+ *   40 A  M4 左前輪    80 B  M4 左前輪
+ * BLE：服務 FFE0、特徵 FFE1
+ */
+const BIT = { V: 0x01, UP: 0x02, LT: 0x04, GT: 0x08, MINUS: 0x10, PLUS: 0x20, A: 0x40, B: 0x80 };
+const SEND_MS = 60;        // 原廠 App 大約每 60ms 送一次
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pt_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pt_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const cfg = { showAll: store.get('showAll', false), prefix: store.get('prefix', 'PT-') };
+
+// ---- 控制板孔位：每個 M 孔有「正轉」「反轉」兩個位元 ----
+const PORT = {
+  M1: { f: 0x02, b: 0x01, key: '˄ / ˅' },
+  M2: { f: 0x04, b: 0x08, key: '‹ / ›' },
+  M3: { f: 0x20, b: 0x10, key: '+ / −' },
+  M4: { f: 0x80, b: 0x40, key: 'B / A' }
+};
+// 按鈕名稱（可在設定裡改；存在 pt_labels，清道達人遙控器頁不會讀它）
+const LBL_PRESET = {
+  generic: { fn: { L: '左輪', R: '右輪', BRUSH: '功能 1', DOOR: '功能 2' },
+             act: { L_FWD: '前進', L_BACK: '後退', R_FWD: '前進', R_BACK: '後退', BRUSH_IN: '正轉', BRUSH_OUT: '反轉', DOOR_A: '正轉', DOOR_B: '反轉' } },
+  pt:      { fn: { L: '左輪', R: '右輪', BRUSH: '滾刷', DOOR: '後門' },
+             act: { L_FWD: '前進', L_BACK: '後退', R_FWD: '前進', R_BACK: '後退', BRUSH_IN: '收球', BRUSH_OUT: '吐球', DOOR_A: '後門 +', DOOR_B: '後門 −' } }
+};
+const lblSaved = store.get('labels', null) || LBL_PRESET.generic;
+const LBL = { fn: { ...LBL_PRESET.generic.fn, ...lblSaved.fn }, act: { ...LBL_PRESET.generic.act, ...lblSaved.act } };
+const FUNC_NAME = LBL.fn;   // 其他地方沿用 FUNC_NAME
+const DEFAULT_MAP = { port: { L: 'M4', R: 'M1', BRUSH: 'M2', DOOR: 'M3' },
+                      inv:  { L: false, R: false, BRUSH: false, DOOR: false } };
+// 每個按鈕動作 → [功能, 方向]
+const ACT = { L_FWD: ['L', 'f'], L_BACK: ['L', 'b'], R_FWD: ['R', 'f'], R_BACK: ['R', 'b'],
+              BRUSH_IN: ['BRUSH', 'f'], BRUSH_OUT: ['BRUSH', 'b'], DOOR_A: ['DOOR', 'f'], DOOR_B: ['DOOR', 'b'] };
+
+// 接線設定依車名分開記錄（每台車的控制板狀況不同）
+let profKey = 'default';
+let map = loadMap(profKey);
+function loadMap(key) {
+  const m = store.get('map_' + key, null) || store.get('map_default', null) || DEFAULT_MAP;
+  return JSON.parse(JSON.stringify({ port: { ...DEFAULT_MAP.port, ...m.port }, inv: { ...DEFAULT_MAP.inv, ...m.inv } }));
+}
+function saveMap() { store.set('map_' + profKey, map); }
+function useProfile(name) { profKey = name || 'default'; map = loadMap(profKey); fillSettings(); render(); }
+
+function bitFor(act) {
+  const [fn, dir] = ACT[act] || [];
+  if (!fn) return 0;
+  const p = PORT[map.port[fn]];
+  const d = map.inv[fn] ? (dir === 'f' ? 'b' : 'f') : dir;
+  return p[d];
+}
+// 同一顆馬達的兩個方向同時按 → 都不送（避免衝突）
+const PAIRS = [['L_FWD', 'L_BACK'], ['R_FWD', 'R_BACK'], ['BRUSH_IN', 'BRUSH_OUT'], ['DOOR_A', 'DOOR_B']];
+
+// ---- 輸入狀態：觸控 / 鍵盤 / 手把 各自記錄，最後合併 ----
+const touchActs = new Map();   // pointerId -> act
+const keyActs = new Set();
+let padActs = new Set();
+let brushLatch = false;
+
+// ===== 點放微調（實驗）=====
+// 協定只有轉／停 → 用時間切換「轉、停」模擬慢速
+//   點動 jog ：按下後只轉 fine.jog 毫秒，之後就算繼續按著也停
+//   慢速 slow：按住時「轉 fine.on 毫秒 → 停 fine.off 毫秒」循環
+const FINE_DEF = { show: true, targets: { L: true, R: true, BRUSH: false, DOOR: false }, jog: 120, on: 80, off: 80 };
+const fineSaved = store.get('fine', {});
+const fine = { ...FINE_DEF, ...fineSaved, targets: { ...FINE_DEF.targets, ...(fineSaved.targets || {}) } };
+function saveFine() { store.set('fine', fine); }
+const FINE_MODES = ['normal', 'jog', 'slow'];
+const FINE_NAME = { normal: '正常', jog: '點動', slow: '慢速' };
+let fineMode = 'normal';
+const actStart = new Map();   // 動作 → 開始按下的時間
+
+function fineGate(act, now) {
+  if (fineMode === 'normal') return true;
+  const fn = ACT[act][0];
+  if (!fine.targets[fn]) return true;
+  if (act === 'BRUSH_IN' && brushLatch) return true;   // 滾刷常開不受影響
+  const t = now - (actStart.get(act) ?? now);
+  if (fineMode === 'jog') return t < fine.jog;
+  return (t % (fine.on + fine.off)) < fine.on;         // 從「轉」開始
+}
+
+function currentActs() {
+  const s = new Set([...touchActs.values(), ...keyActs, ...padActs]);
+  if (brushLatch && !s.has('BRUSH_OUT')) s.add('BRUSH_IN');
+  for (const [a, b] of PAIRS) if (s.has(a) && s.has(b)) { s.delete(a); s.delete(b); }
+  return s;
+}
+let testBits = 0;   // 設定頁「馬達測試」用
+function currentByte(now = performance.now()) {
+  let m = testBits;
+  const acts = currentActs();
+  for (const a of acts) if (!actStart.has(a)) actStart.set(a, now);
+  for (const a of [...actStart.keys()]) if (!acts.has(a)) actStart.delete(a);
+  for (const a of acts) if (fineGate(a, now)) m |= bitFor(a);
+  // 滾刷常開＋點動：按「吐球」只吐一小段，吐完立刻回到常開收球（不要整個停住）
+  if (brushLatch && fineMode === 'jog' && acts.has('BRUSH_OUT') && !fineGate('BRUSH_OUT', now)) m |= bitFor('BRUSH_IN');
+  return m;
+}
+function showByte(b) {
+  $('byteView').textContent = b.toString(16).toUpperCase().padStart(2, '0') + ' · ' + b.toString(2).padStart(8, '0');
+}
+
+// ---- 畫面更新 ----
+const $ = id => document.getElementById(id);
+const btnEls = [...document.querySelectorAll('.btn[data-act]')];
+function render() {
+  const acts = currentActs();
+  for (const el of btnEls) el.classList.toggle('on', acts.has(el.dataset.act));
+  showByte(currentByte());
+  $('brushLatch').classList.toggle('on', brushLatch);
+  $('brushLatch').textContent = '常開：' + (brushLatch ? '開' : '關');
+  // 計時器「第一次按控制鍵自動開始」（只算真的按下的鍵，不算滾刷常開）
+  if (tm && tm.on && tm.start === 'auto' && tmState === 'idle' && (touchActs.size || keyActs.size || padActs.size)) tmStartRun();
+}
+
+// ---- 觸控（支援多指同時按）----
+for (const el of btnEls) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    el.setPointerCapture?.(e.pointerId);
+    touchActs.set(e.pointerId, el.dataset.act);
+    render(); sendNow();
+  });
+  const up = e => { if (touchActs.delete(e.pointerId)) { render(); sendNow(); } };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up);
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+$('brushLatch').addEventListener('click', () => { brushLatch = !brushLatch; render(); sendNow(); });
+
+// ---- 鍵盤 ----
+const KEYMAP = { w: 'L_FWD', s: 'L_BACK', arrowup: 'R_FWD', arrowdown: 'R_BACK', i: 'R_FWD', k: 'R_BACK',
+                 q: 'BRUSH_IN', e: 'BRUSH_OUT', z: 'DOOR_A', c: 'DOOR_B' };
+window.addEventListener('keydown', e => {
+  if ($('settings').classList.contains('show')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r' && !e.repeat) { brushLatch = !brushLatch; render(); sendNow(); return; }
+  if (k === 'f' && !e.repeat) { if (fine.show) cycleFine(); return; }
+  if (KEYMAP[k]) { e.preventDefault(); keyActs.add(KEYMAP[k]); render(); sendNow(); }
+});
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (KEYMAP[k]) { keyActs.delete(KEYMAP[k]); render(); sendNow(); }
+});
+
+// ---- 遊戲手把（Gamepad API）----
+let padLatchPrev = false;
+function pollGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const next = new Set();
+  for (const p of pads) {
+    if (!p) continue;
+    const ly = p.axes[1] || 0, ry = p.axes[3] || 0;
+    if (ly < -0.5) next.add('L_FWD'); else if (ly > 0.5) next.add('L_BACK');
+    if (ry < -0.5) next.add('R_FWD'); else if (ry > 0.5) next.add('R_BACK');
+    const pressed = i => p.buttons[i] && p.buttons[i].pressed;
+    if (pressed(4)) next.add('BRUSH_IN');
+    if (pressed(5)) next.add('BRUSH_OUT');
+    if (pressed(6)) next.add('DOOR_A');
+    if (pressed(7)) next.add('DOOR_B');
+    if (pressed(12)) { next.add('L_FWD'); next.add('R_FWD'); }     // 十字鍵上 = 直走
+    if (pressed(13)) { next.add('L_BACK'); next.add('R_BACK'); }   // 十字鍵下 = 直退
+    const latch = pressed(0);
+    if (latch && !padLatchPrev) brushLatch = !brushLatch;
+    padLatchPrev = latch;
+  }
+  const changed = next.size !== padActs.size || [...next].some(a => !padActs.has(a));
+  padActs = next;
+  if (changed) { render(); sendNow(); }
+  requestAnimationFrame(pollGamepad);
+}
+requestAnimationFrame(pollGamepad);
+
+// ---- 離開頁面或切到背景時全部放開（安全）----
+function releaseAll() { touchActs.clear(); keyActs.clear(); padActs.clear(); testBits = 0; document.querySelectorAll('.tbtn.on').forEach(e => e.classList.remove('on')); render(); sendNow(); }
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+// ---- 藍牙 ----
+let device = null, chr = null, writing = false, pending = false;
+
+function setStatus(state, text) {
+  $('dot').className = 'dot' + (state === 'on' ? ' on' : state === 'busy' ? ' busy' : '');
+  $('devName').textContent = text;
+  $('btnConnect').hidden = state === 'on';
+  $('btnDisconnect').hidden = state !== 'on';
+}
+
+// 藍牙送出統計（點放實驗用）：每秒送出次數、每筆耗時、因為來不及送而合併的次數
+const bleStat = { n: 0, sum: 0, max: 0, merged: 0 };
+async function writeByte(b) {
+  if (!chr) return;
+  if (writing) { pending = true; bleStat.merged++; return; }   // 上一筆還沒送完，只保留最新狀態
+  writing = true;
+  const t0 = performance.now();
+  try {
+    const data = new Uint8Array([b]);
+    if (chr.writeValueWithoutResponse) await chr.writeValueWithoutResponse(data);
+    else await chr.writeValue(data);
+  } catch (e) { console.warn('寫入失敗', e); }
+  const dt = performance.now() - t0;
+  bleStat.n++; bleStat.sum += dt; bleStat.max = Math.max(bleStat.max, dt);
+  writing = false;
+  if (pending) { pending = false; writeByte(lastByte = currentByte()); }
+}
+let lastByte = -1;
+function sendNow() { lastByte = currentByte(); writeByte(lastByte); }
+setInterval(() => { if (chr) writeByte(lastByte = currentByte()); }, SEND_MS);   // 跟原廠 App 一樣持續送
+// 點動／慢速：每 10ms 檢查一次，位元組一變就立刻送，不等 60ms
+setInterval(() => {
+  if (fineMode === 'normal') return;
+  const b = currentByte();
+  if (b !== lastByte) { lastByte = b; showByte(b); writeByte(b); }
+}, 10);
+setInterval(() => {
+  const s = $('fineStat'); if (!s) return;
+  if (!chr) { s.textContent = '尚未連線'; }
+  else s.textContent = `每秒送出 ${bleStat.n} 次・平均 ${bleStat.n ? (bleStat.sum / bleStat.n).toFixed(1) : '-'} ms・最長 ${bleStat.max.toFixed(1)} ms・來不及合併 ${bleStat.merged} 次`;
+  bleStat.n = 0; bleStat.sum = 0; bleStat.max = 0; bleStat.merged = 0;
+}, 1000);
+
+async function connect() {
+  if (!navigator.bluetooth) { $('unsupported').style.display = 'block'; return; }
+  try {
+    setStatus('busy', '搜尋中…');
+    const opts = cfg.showAll || !cfg.prefix
+      ? { acceptAllDevices: true, optionalServices: [0xFFE0] }
+      : { filters: [{ namePrefix: cfg.prefix }], optionalServices: [0xFFE0] };
+    device = await navigator.bluetooth.requestDevice(opts);
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    setStatus('busy', '連線中… ' + (device.name || ''));
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(0xFFE0);
+    chr = await svc.getCharacteristic(0xFFE1);
+    setStatus('on', device.name || '已連線');
+    useProfile(device.name);
+    requestWakeLock();
+    sendNow();
+  } catch (e) {
+    console.warn(e);
+    chr = null;
+    setStatus('off', e.name === 'NotFoundError' ? '未選擇裝置' : '連線失敗：手機 App 是否還連著？');
+  }
+}
+function onDisconnected() { chr = null; setStatus('off', '已斷線（' + (device?.name || '') + '）'); }
+async function disconnect() {
+  releaseAll();
+  await new Promise(r => setTimeout(r, 150));
+  if (device?.gatt?.connected) device.gatt.disconnect();
+}
+$('btnConnect').addEventListener('click', connect);
+$('btnDisconnect').addEventListener('click', disconnect);
+
+// 螢幕常亮
+let wakeLock = null;
+async function requestWakeLock() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && chr) requestWakeLock(); });
+
+// ---- 設定面板 ----
+$('showAll').checked = cfg.showAll;
+$('showAll').addEventListener('change', () => { cfg.showAll = $('showAll').checked; store.set('showAll', cfg.showAll); });
+
+// 接線設定表
+for (const sel of document.querySelectorAll('select[data-f]')) {
+  for (const p of Object.keys(PORT)) sel.add(new Option(`${p}（${PORT[p].key}）`, p));
+  sel.addEventListener('change', () => { map.port[sel.dataset.f] = sel.value; saveMap(); fillSettings(); render(); });
+}
+for (const cb of document.querySelectorAll('input[data-inv]')) {
+  cb.addEventListener('change', () => { map.inv[cb.dataset.inv] = cb.checked; saveMap(); render(); });
+}
+$('btnReset').addEventListener('click', () => { map = JSON.parse(JSON.stringify(DEFAULT_MAP)); saveMap(); fillSettings(); render(); });
+function fillSettings() {
+  $('profName').textContent = profKey === 'default' ? '預設（未連線）' : profKey;
+  for (const sel of document.querySelectorAll('select[data-f]')) sel.value = map.port[sel.dataset.f];
+  for (const cb of document.querySelectorAll('input[data-inv]')) cb.checked = map.inv[cb.dataset.inv];
+  // 檢查重複孔位
+  const used = {};
+  for (const fn in map.port) (used[map.port[fn]] = used[map.port[fn]] || []).push(FUNC_NAME[fn]);
+  const dup = Object.entries(used).filter(([, v]) => v.length > 1).map(([p, v]) => `${p} 同時設給了 ${v.join('、')}`);
+  $('mapWarn').textContent = dup.length ? '⚠ ' + dup.join('；') : '';
+  // 主畫面標題跟著更新
+  $('tL').textContent = FUNC_NAME.L + ' ' + map.port.L;
+  $('tR').textContent = FUNC_NAME.R + ' ' + map.port.R;
+  $('tBRUSH').textContent = FUNC_NAME.BRUSH + ' ' + map.port.BRUSH;
+  $('tDOOR').textContent = FUNC_NAME.DOOR + ' ' + map.port.DOOR;
+}
+
+// 馬達測試按鈕（按住才送）
+for (const p of Object.keys(PORT)) {
+  for (const d of ['f', 'b']) {
+    const el = document.createElement('div');
+    el.className = 'tbtn';
+    el.innerHTML = `${p} ${d === 'f' ? '正轉' : '反轉'}<small>${(PORT[p][d]).toString(16).padStart(2, '0').toUpperCase()}</small>`;
+    const on = e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); testBits |= PORT[p][d]; el.classList.add('on'); render(); sendNow(); };
+    const off = () => { testBits &= ~PORT[p][d]; el.classList.remove('on'); render(); sendNow(); };
+    el.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, off));
+    $('testGrid').appendChild(el);
+  }
+}
+// 測試按鈕排成：上排正轉、下排反轉
+(() => { const g = $('testGrid'); const items = [...g.children];
+  items.filter((_, i) => i % 2 === 0).concat(items.filter((_, i) => i % 2 === 1)).forEach(el => g.appendChild(el)); })();
+fillSettings();
+$('prefix').value = cfg.prefix;
+$('prefix').addEventListener('input', () => { cfg.prefix = $('prefix').value.trim(); store.set('prefix', cfg.prefix); });
+$('btnSettings').addEventListener('click', () => { releaseAll(); $('settings').classList.add('show'); });
+$('btnClose').addEventListener('click', () => $('settings').classList.remove('show'));
+$('btnFull').addEventListener('click', () => {
+  const el = document.documentElement;
+  (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+  try { screen.orientation?.lock?.('landscape'); } catch (e) {}
+});
+
+
+// ================= 比賽模式（鎖定畫面，避免誤觸離開） =================
+let locked = false;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function enterFull() {
+  const el = document.documentElement;
+  try { await (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI: 'hide' }); } catch (e) {}
+  try {   // 鎖定目前方向，避免比賽中手機自動旋轉
+    const type = (screen.orientation?.type || '').startsWith('portrait') ? 'portrait' : 'landscape';
+    await screen.orientation?.lock?.(type);
+  } catch (e) {}
+  requestWakeLock();
+  updateRefull();
+}
+function updateRefull() { $('refull').style.display = locked && !isFull() && document.fullscreenEnabled !== false && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? 'block' : 'none'; }
+
+function lockOn() {
+  locked = true;
+  document.body.classList.add('locked');
+  history.pushState({ ptLock: 1 }, '');      // 攔截返回鍵／返回手勢
+  enterFull();
+  toast('比賽模式：長按右上角 🔒 2 秒解除');
+}
+function lockOff() {
+  locked = false;
+  document.body.classList.remove('locked');
+  try { screen.orientation?.unlock?.(); } catch (e) {}
+  if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  updateRefull();
+  toast('已解除比賽模式');
+}
+$('btnLock').addEventListener('click', lockOn);
+$('refull').addEventListener('click', enterFull);
+document.addEventListener('fullscreenchange', updateRefull);
+document.addEventListener('webkitfullscreenchange', updateRefull);
+
+// 返回鍵：比賽模式中直接擋下
+window.addEventListener('popstate', () => {
+  if (locked) { history.pushState({ ptLock: 1 }, ''); toast('比賽模式中，長按 🔒 2 秒才能離開'); }
+});
+// 重新整理／關閉分頁：跳出確認視窗
+window.addEventListener('beforeunload', e => { if (locked) { e.preventDefault(); e.returnValue = ''; } });
+// iOS 雙指縮放
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// 長按 2 秒解鎖
+let holdTimer = null, holdStart = 0, holdRaf = 0;
+function holdTick() {
+  const p = Math.min(1, (performance.now() - holdStart) / 2000);
+  $('lockBar').style.width = (p * 100) + '%';
+  if (p >= 1) { holdEnd(); lockOff(); return; }
+  holdRaf = requestAnimationFrame(holdTick);
+}
+function holdEnd() { cancelAnimationFrame(holdRaf); $('lockBar').style.width = '0'; }
+$('lockBadge').addEventListener('pointerdown', e => { e.preventDefault(); holdStart = performance.now(); holdTick(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('lockBadge').addEventListener(ev, holdEnd));
+
+// ================= 測試版：倒數計時器 =================
+// 用「結束時間 − 現在」計算，手機卡頓或切出去再回來也不會跑掉
+// 時間到只提醒、不停車（正式時間以裁判為準）
+var tm, tmState = 'idle', tmEnd = 0, tmStage = 0;   // var：讓 render() 在宣告前被呼叫也不會出錯
+tm = { on: false, dur: 180, start: 'tap', frame: true, vib: false, ...store.get('timer', {}) };
+function saveTm() { store.set('timer', tm); }
+const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const stageOf = left => left <= 0 ? 5 : left <= 20 ? 4 : left <= 30 ? 3 : left <= 60 ? 2 : left <= 90 ? 1 : 0;
+function tmLeft(now = performance.now()) { return tmState === 'idle' ? tm.dur : Math.max(0, (tmEnd - now) / 1000); }
+function vib(p) { if (tm.vib) try { navigator.vibrate?.(p); } catch (e) {} }
+function tmRender() {
+  document.body.classList.toggle('timerOn', tm.on);
+  const left = tmLeft();
+  const stage = tm.on && tmState !== 'idle' ? stageOf(left) : 0;
+  if (tmState === 'run' && stage > tmStage) vib(stage === 5 ? [300, 120, 300] : 200);   // 進入新階段才震
+  tmStage = stage;
+  if (tmState === 'run' && left <= 0) tmState = 'done';
+  $('timerText').textContent = stage === 5 ? '時間到' : fmtTime(Math.ceil(left));
+  $('timer').className = tmState === 'idle' ? 'idle' : ['', 'st1', 'st2', 'st3', 'st4', 'done'][stage];
+  $('frame').className = tm.on && tm.frame && stage ? 's' + stage : '';
+}
+function tmTick() { tmRender(); if (tmState === 'run') requestAnimationFrame(tmTick); }
+function tmStartRun() {
+  if (!tm.on || tmState !== 'idle') return;
+  tmState = 'run';
+  tmEnd = performance.now() + tm.dur * 1000;
+  tmStage = stageOf(tm.dur);       // 開始時已在的階段不震
+  tmTick();
+}
+function tmReset() { tmState = 'idle'; tmStage = 0; tmRender(); toast('計時已歸零'); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tmState === 'run') tmTick(); });
+
+// 計時數字：點一下開始、長按 1.5 秒歸零
+let tmHoldStart = 0, tmHoldRaf = 0, tmHolding = false;
+function tmHoldTick() {
+  const p = Math.min(1, (performance.now() - tmHoldStart) / 1500);
+  $('timerBar').style.width = (p * 100) + '%';
+  if (p >= 1) { tmHolding = false; $('timerBar').style.width = '0'; tmReset(); return; }
+  tmHoldRaf = requestAnimationFrame(tmHoldTick);
+}
+$('timer').addEventListener('pointerdown', e => {
+  e.preventDefault(); $('timer').setPointerCapture?.(e.pointerId);
+  tmHolding = true; tmHoldStart = performance.now(); tmHoldTick();
+});
+function tmHoldEnd(isUp) {
+  if (!tmHolding) return;
+  tmHolding = false; cancelAnimationFrame(tmHoldRaf); $('timerBar').style.width = '0';
+  if (isUp && performance.now() - tmHoldStart < 400) tmStartRun();   // 短按＝開始
+}
+$('timer').addEventListener('pointerup', () => tmHoldEnd(true));
+['pointercancel', 'lostpointercapture'].forEach(ev => $('timer').addEventListener(ev, () => tmHoldEnd(false)));
+
+// 計時設定
+for (let s = 60; s <= 300; s += 30) $('tmDur').add(new Option(fmtTime(s), s));
+$('tmOn').checked = tm.on; $('tmDur').value = tm.dur; $('tmStart').value = tm.start;
+$('tmFrame').checked = tm.frame; $('tmVib').checked = tm.vib;
+$('tmOn').addEventListener('change', () => { tm.on = $('tmOn').checked; if (!tm.on) { tmState = 'idle'; tmStage = 0; } saveTm(); tmRender(); });
+$('tmDur').addEventListener('change', () => { tm.dur = +$('tmDur').value; saveTm(); tmRender(); });
+$('tmStart').addEventListener('change', () => { tm.start = $('tmStart').value; saveTm(); });
+$('tmFrame').addEventListener('change', () => { tm.frame = $('tmFrame').checked; saveTm(); tmRender(); });
+$('tmVib').addEventListener('change', () => { tm.vib = $('tmVib').checked; saveTm(); if (tm.vib) vib(150); });
+tmRender();
+
+// ================= 測試版：點放微調 =================
+function setFine(mode) {
+  fineMode = mode;
+  const b = $('btnFine');
+  b.className = mode === 'normal' ? '' : mode;
+  b.textContent = '微調：' + FINE_NAME[mode];
+  render(); sendNow();
+}
+function cycleFine() {
+  const m = FINE_MODES[(FINE_MODES.indexOf(fineMode) + 1) % FINE_MODES.length];
+  setFine(m);
+  toast('微調：' + FINE_NAME[m] + (m === 'normal' ? '' : '（' + Object.keys(fine.targets).filter(k => fine.targets[k]).map(k => FUNC_NAME[k]).join('、') + '）'));
+}
+$('btnFine').addEventListener('click', cycleFine);
+function fineUI() {
+  document.body.classList.toggle('fineOn', fine.show);
+  $('fnOn').checked = fine.show;
+  for (const cb of document.querySelectorAll('input[data-fine]')) cb.checked = !!fine.targets[cb.dataset.fine];
+  $('fnJog').value = fine.jog; $('fnJogV').textContent = fine.jog + ' ms';
+  $('fnOnMs').value = fine.on; $('fnOnMsV').textContent = fine.on + ' ms';
+  $('fnOffMs').value = fine.off; $('fnOffMsV').textContent = fine.off + ' ms';
+  const duty = Math.round(fine.on / (fine.on + fine.off) * 100);
+  const hz = (1000 / (fine.on + fine.off)).toFixed(1);
+  let info = `慢速 ≈ ${duty}% 的時間在轉，每秒切換約 ${hz} 次。`;
+  if (Math.min(fine.on, fine.off) < 40) info += ' ⚠ 低於 40 ms 時，藍牙可能來不及送，實際節奏會不準（看下方「來不及合併」次數）。';
+  $('fnInfo').textContent = info;
+}
+$('fnOn').addEventListener('change', () => { fine.show = $('fnOn').checked; if (!fine.show) setFine('normal'); saveFine(); fineUI(); });
+for (const cb of document.querySelectorAll('input[data-fine]'))
+  cb.addEventListener('change', () => { fine.targets[cb.dataset.fine] = cb.checked; saveFine(); fineUI(); });
+[['fnJog', 'jog'], ['fnOnMs', 'on'], ['fnOffMs', 'off']].forEach(([id, k]) =>
+  $(id).addEventListener('input', () => { fine[k] = +$(id).value; saveFine(); fineUI(); }));
+$('fnReset').addEventListener('click', () => { Object.assign(fine, JSON.parse(JSON.stringify(FINE_DEF))); saveFine(); fineUI(); });
+fineUI();
+
+// ================= 按鈕名稱 =================
+const LBL_ROWS = [['L', 'L_FWD', 'L_BACK', '左'], ['R', 'R_FWD', 'R_BACK', '右'], ['BRUSH', 'BRUSH_IN', 'BRUSH_OUT', '中上'], ['DOOR', 'DOOR_A', 'DOOR_B', '中下']];
+function showLabels() {
+  for (const el of document.querySelectorAll('[data-fn]')) el.textContent = LBL.fn[el.dataset.fn];
+  for (const el of document.querySelectorAll('[data-lbl]')) el.textContent = LBL.act[el.dataset.lbl];
+  fillSettings();
+}
+function saveLabels() { store.set('labels', LBL); }
+for (const [fn, a, b, pos] of LBL_ROWS) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${pos}</td>
+    <td><input type="text" maxlength="6" data-k="fn" data-id="${fn}"></td>
+    <td><input type="text" maxlength="6" data-k="act" data-id="${a}"></td>
+    <td><input type="text" maxlength="6" data-k="act" data-id="${b}"></td>`;
+  $('lblTable').appendChild(tr);
+}
+const lblInputs = [...document.querySelectorAll('#lblTable input')];
+function fillLabelInputs() { for (const el of lblInputs) el.value = el.dataset.k === 'fn' ? LBL.fn[el.dataset.id] : LBL.act[el.dataset.id]; }
+for (const inp of lblInputs) {
+  inp.style.cssText = 'width:100%;min-width:56px;background:#111;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:14px';
+  inp.addEventListener('input', () => {
+    const v = inp.value.trim() || '—';
+    if (inp.dataset.k === 'fn') LBL.fn[inp.dataset.id] = v; else LBL.act[inp.dataset.id] = v;
+    saveLabels(); showLabels();
+  });
+}
+function usePreset(p) {
+  Object.assign(LBL.fn, LBL_PRESET[p].fn); Object.assign(LBL.act, LBL_PRESET[p].act);
+  saveLabels(); fillLabelInputs(); showLabels(); toast('已套用：' + (p === 'pt' ? '清道達人' : '通用') + '名稱');
+}
+$('lblPresetGeneric').addEventListener('click', () => usePreset('generic'));
+$('lblPresetPT').addEventListener('click', () => usePreset('pt'));
+fillLabelInputs(); showLabels();
+
+if (!navigator.bluetooth) $('unsupported').style.display = 'block';
+render();
+</script>
+<script>
+// 離線功能：註冊 Service Worker（只在 https 網址有效）
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('../sw.js').catch(e => console.warn('SW 註冊失敗', e));
+}
+// 要求瀏覽器永久保存離線檔案，降低被系統自動清除的機率
+try { navigator.storage?.persist?.(); } catch (e) {}
+</script>
+</body>
+</html>

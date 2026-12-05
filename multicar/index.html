@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<title>清道達人 多車模式（測試）</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#e8eaee; --muted:#8a909c;
+    --wheel:#f2b630; --wheel-on:#ffd970; --aux:#4fb3d9; --aux-on:#9fe0f7; --ok:#3ccf7a; --warn:#f08a3c; --bad:#e5484d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; touch-action: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  header h1 { font-size: 16px; margin: 0; }
+  .tag { background: #5a2d82; color: #f1e3ff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+  #count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  button { background: #2b3038; color: var(--text); border: 1px solid #3a404a; border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; font-family: inherit; cursor: pointer; }
+  button.primary { background: var(--ok); color: #08130c; border-color: transparent; font-weight: 700; }
+  button.stop { background: var(--bad); color: #fff; border-color: transparent; font-weight: 700; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 2.2fr 1fr; gap: 10px; padding: 10px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .colTitle { text-align: center; font-size: 13px; color: var(--muted); }
+  .btn { flex: 1; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; cursor: pointer; min-height: 0; touch-action: none; }
+  .btn .big { font-size: clamp(26px, 6vmin, 50px); line-height: 1; }
+  .btn .small { font-size: 12px; font-weight: 600; opacity: .8; }
+  .wheel { background: var(--wheel); color: #2a1d00; }
+  .wheel.on { background: var(--wheel-on); transform: scale(.97); }
+  .aux { background: #1f3a46; color: var(--aux-on); border: 2px solid #2f5a6c; }
+  .aux.on { background: var(--aux); color: #062330; }
+  .mid { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #cars { flex: 1; overflow: auto; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 6px; min-height: 0; }
+  #empty { color: var(--muted); font-size: 14px; padding: 14px; text-align: center; line-height: 1.7; }
+  .car { border-bottom: 1px solid var(--line); padding: 6px 4px; display: grid; gap: 4px; }
+  .car:last-child { border-bottom: 0; }
+  .carHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
+  .dot.on { background: var(--ok); }
+  .carName { font-weight: 700; }
+  .carHead label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #c9ccd3; }
+  .carHead input[type=checkbox] { width: 18px; height: 18px; }
+  .carHead .sp { margin-left: auto; }
+  .carHead button { padding: 4px 8px; font-size: 12px; }
+  .trim { display: grid; grid-template-columns: auto 1fr 44px; gap: 6px; align-items: center; font-size: 13px; color: #c9ccd3; }
+  .trim input { width: 100%; }
+  .trims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bar select { background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; font-size: 14px; }
+  .aux2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 64px; }
+  .aux2 .btn { border-radius: 12px; }
+  .aux2 .big { font-size: 22px; }
+  #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #000d; color: #fff;
+    padding: 8px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  #toast.show { opacity: 1; }
+  #alert { display: none; position: fixed; inset: 0; background: #7a1f22e6; z-index: 15; align-items: center;
+    justify-content: center; flex-direction: column; gap: 12px; font-size: 26px; font-weight: 800; text-align: center; padding: 20px; }
+  #alert.show { display: flex; }
+  #alert small { font-size: 15px; font-weight: 400; }
+  details { font-size: 13px; color: #c9ccd3; }
+  details summary { cursor: pointer; color: var(--muted); }
+  details .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  @media (orientation: portrait) {
+    main { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+    .mid { grid-column: 1 / 3; grid-row: 1; max-height: 55vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../">‹ 選單</a>
+  <h1>多車模式</h1><span class="tag">測試</span>
+  <button class="primary" id="btnAdd">＋ 新增車輛</button>
+  <button class="stop" id="btnStop">■ 全部停</button>
+  <span id="count">已連線 0 台</span>
+</header>
+<div id="toast"></div>
+<div id="alert"><div id="alertText">有車斷線，已全部停止</div><small>點一下關閉，再到清單按「重連」</small></div>
+
+<main>
+  <section class="col">
+    <div class="colTitle">左輪</div>
+    <div class="btn wheel" data-act="L_FWD"><span class="big">▲</span><span class="small">前進</span></div>
+    <div class="btn wheel" data-act="L_BACK"><span class="big">▼</span><span class="small">後退</span></div>
+  </section>
+
+  <section class="mid">
+    <div id="cars"><div id="empty">按「＋ 新增車輛」一台一台連線（每台都要從清單選一次）。<br>
+      接線設定沿用遙控器頁的設定（依車名記住）。</div></div>
+    <div class="bar">
+      <span style="font-size:13px;color:var(--muted)">校正測試：</span>
+      <select id="testSec"></select>
+      <button id="btnTestF">同步直走</button>
+      <button id="btnTestB">同步後退</button>
+    </div>
+    <div class="aux2">
+      <div class="btn aux" data-act="BRUSH_IN"><span class="big">⟳</span><span class="small">收球</span></div>
+      <div class="btn aux" data-act="BRUSH_OUT"><span class="big">⟲</span><span class="small">吐球</span></div>
+      <div class="btn aux" data-act="DOOR_A"><span class="big">＋</span><span class="small">後門</span></div>
+      <div class="btn aux" data-act="DOOR_B"><span class="big">－</span><span class="small">後門</span></div>
+    </div>
+    <details>
+      <summary>進階設定</summary>
+      <div class="row">
+        <label><input type="checkbox" id="stopOnDrop" checked> 任一台斷線就全部停</label>
+      </div>
+      <div class="row">
+        校正節拍 <input type="range" id="tick" min="20" max="80" step="5" style="flex:1"><span id="tickV" class="stat"></span>
+      </div>
+      <div class="row" style="color:var(--muted)">
+        校正方式：速度 90% ＝ 平均每 10 拍停 1 拍。節拍越短越平順，但太短藍牙會來不及送（看每台的「合併」次數）。
+      </div>
+    </details>
+  </section>
+
+  <section class="col">
+    <div class="colTitle">右輪</div>
+    <div class="btn wheel" data-act="R_FWD"><span class="big">▲</span><span class="small">前進</span></div>
+    <div class="btn wheel" data-act="R_BACK"><span class="big">▼</span><span class="small">後退</span></div>
+  </section>
+</main>
+
+<script>
+/* ===== 多車模式（測試）=====
+ * 一支手機同時連多台清道達人，同一個指令派送給每台車。
+ * 協定：連線後持續送 1 個位元組（每位元一顆按鈕，00＝停），BLE 服務 FFE0、特徵 FFE1。
+ * 速度校正：協定沒有速度，用「節拍」快速轉／停切換（sigma-delta），例如 90% ＝ 平均每 10 拍停 1 拍。
+ * 鏡像：左右輪指令對調，用來排對稱隊形（直走不受影響，轉彎方向相反）。
+ */
+const KEEPALIVE_MS = 60;   // 跟原廠 App 一樣持續送
+const PORT = { M1: { f: 0x02, b: 0x01 }, M2: { f: 0x04, b: 0x08 }, M3: { f: 0x20, b: 0x10 }, M4: { f: 0x80, b: 0x40 } };
+const DEFAULT_MAP = { port: { L: 'M4', R: 'M1', BRUSH: 'M2', DOOR: 'M3' }, inv: { L: false, R: false, BRUSH: false, DOOR: false } };
+const ACT = { L_FWD: ['L', 'f'], L_BACK: ['L', 'b'], R_FWD: ['R', 'f'], R_BACK: ['R', 'b'],
+              BRUSH_IN: ['BRUSH', 'f'], BRUSH_OUT: ['BRUSH', 'b'], DOOR_A: ['DOOR', 'f'], DOOR_B: ['DOOR', 'b'] };
+const MIRROR = { L_FWD: 'R_FWD', R_FWD: 'L_FWD', L_BACK: 'R_BACK', R_BACK: 'L_BACK' };
+const PAIRS = [['L_FWD', 'L_BACK'], ['R_FWD', 'R_BACK'], ['BRUSH_IN', 'BRUSH_OUT'], ['DOOR_A', 'DOOR_B']];
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pt_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pt_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+// ---- 每台車 ----
+const cars = [];   // { id, name, device, chr, map, opt:{on,mirror,trimL,trimR}, acc:{L,R}, last, lastAt, writing, pending, stat, el }
+function loadMap(name) {
+  const m = store.get('map_' + name, null) || store.get('map_default', null) || DEFAULT_MAP;
+  return { port: { ...DEFAULT_MAP.port, ...m.port }, inv: { ...DEFAULT_MAP.inv, ...m.inv } };
+}
+function bitFor(car, act) {
+  const [fn, dir] = ACT[act];
+  const p = PORT[car.map.port[fn]];
+  return p[car.map.inv[fn] ? (dir === 'f' ? 'b' : 'f') : dir];
+}
+
+// ---- 輸入（觸控／鍵盤／校正測試），所有車共用 ----
+const touchActs = new Map(), keyActs = new Set();
+let testActs = new Set(), testTimer = 0;
+function currentActs() {
+  const s = new Set([...touchActs.values(), ...keyActs, ...testActs]);
+  for (const [a, b] of PAIRS) if (s.has(a) && s.has(b)) { s.delete(a); s.delete(b); }
+  return s;
+}
+
+// 依每台車的設定算出這一拍要送的位元組
+function byteFor(car, acts) {
+  if (!car.opt.on) { car.acc.L = car.acc.R = 0; return 0; }
+  let m = 0;
+  const used = { L: false, R: false };
+  for (let a of acts) {
+    if (car.opt.mirror && MIRROR[a]) a = MIRROR[a];
+    const fn = ACT[a][0];
+    if (fn === 'L' || fn === 'R') {
+      used[fn] = true;
+      const duty = (fn === 'L' ? car.opt.trimL : car.opt.trimR) / 100;
+      car.acc[fn] += duty;                 // sigma-delta：累積到 1 才轉這一拍
+      if (car.acc[fn] >= 1 - 1e-9) { car.acc[fn] -= 1; m |= bitFor(car, a); }
+    } else m |= bitFor(car, a);
+  }
+  for (const fn of ['L', 'R']) if (!used[fn]) car.acc[fn] = 0;   // 沒在動就歸零，下次從「轉」開始
+  return m;
+}
+
+// ---- 藍牙寫入（每台車各自排隊，只保留最新狀態）----
+async function writeCar(car, b) {
+  if (!car.chr) return;
+  if (car.writing) { car.pending = b; car.stat.merged++; return; }
+  car.writing = true; car.last = b; car.lastAt = performance.now();
+  const t0 = performance.now();
+  try {
+    const data = new Uint8Array([b]);
+    if (car.chr.writeValueWithoutResponse) await car.chr.writeValueWithoutResponse(data);
+    else await car.chr.writeValue(data);
+  } catch (e) { console.warn(car.name, '寫入失敗', e); }
+  const dt = performance.now() - t0; car.stat.n++; car.stat.sum += dt; car.stat.max = Math.max(car.stat.max, dt);
+  car.writing = false;
+  if (car.pending !== null) { const p = car.pending; car.pending = null; writeCar(car, p); }
+}
+
+// ---- 主節拍：每拍算一次所有車的位元組，有變就送；沒變也每 60ms 送一次 ----
+let tickMs = store.get('mc_tick', 30), tickId = 0;
+function tick() {
+  const acts = currentActs(), now = performance.now();
+  for (const car of cars) {
+    if (!car.chr) continue;
+    const b = byteFor(car, acts);
+    if (b !== car.last || now - car.lastAt >= KEEPALIVE_MS) writeCar(car, b);
+  }
+}
+function startTick() { clearInterval(tickId); tickId = setInterval(tick, tickMs); }
+startTick();
+
+// ---- 畫面 ----
+const btnEls = [...document.querySelectorAll('.btn[data-act]')];
+function render() {
+  const acts = currentActs();
+  for (const el of btnEls) el.classList.toggle('on', acts.has(el.dataset.act));
+  $('count').textContent = `已連線 ${cars.filter(c => c.chr).length} 台／共 ${cars.length} 台`;
+  $('empty').style.display = cars.length ? 'none' : 'block';
+}
+function carSave(car) { store.set('mc_' + car.name, car.opt); }
+function carRender(car) {
+  car.el.querySelector('.dot').className = 'dot' + (car.chr ? ' on' : '');
+  car.el.querySelector('.btnRe').textContent = car.chr ? '斷線' : '重連';
+  car.el.querySelector('.vL').textContent = car.opt.trimL + '%';
+  car.el.querySelector('.vR').textContent = car.opt.trimR + '%';
+}
+function buildCarEl(car) {
+  const el = document.createElement('div');
+  el.className = 'car';
+  el.innerHTML = `
+    <div class="carHead">
+      <span class="dot"></span><span class="carName"></span>
+      <label><input type="checkbox" class="cOn"> 參與</label>
+      <label><input type="checkbox" class="cMir"> 鏡像</label>
+      <span class="sp"></span>
+      <button class="btnRe">斷線</button><button class="btnDel">移除</button>
+    </div>
+    <div class="trims">
+      <div class="trim">左輪 <input type="range" class="tL" min="50" max="100" step="1"><span class="vL"></span></div>
+      <div class="trim">右輪 <input type="range" class="tR" min="50" max="100" step="1"><span class="vR"></span></div>
+    </div>
+    <div class="stat">—</div>`;
+  el.querySelector('.carName').textContent = car.name;
+  const q = s => el.querySelector(s);
+  q('.cOn').checked = car.opt.on; q('.cMir').checked = car.opt.mirror;
+  q('.tL').value = car.opt.trimL; q('.tR').value = car.opt.trimR;
+  q('.cOn').addEventListener('change', () => { car.opt.on = q('.cOn').checked; carSave(car); });
+  q('.cMir').addEventListener('change', () => { car.opt.mirror = q('.cMir').checked; carSave(car); });
+  q('.tL').addEventListener('input', () => { car.opt.trimL = +q('.tL').value; carSave(car); carRender(car); });
+  q('.tR').addEventListener('input', () => { car.opt.trimR = +q('.tR').value; carSave(car); carRender(car); });
+  q('.btnRe').addEventListener('click', () => car.chr ? disconnectCar(car) : connectCar(car));
+  q('.btnDel').addEventListener('click', () => { disconnectCar(car); cars.splice(cars.indexOf(car), 1); el.remove(); render(); });
+  car.el = el;
+  $('cars').appendChild(el);
+  carRender(car);
+}
+setInterval(() => {   // 每秒更新每台車的藍牙統計
+  for (const car of cars) {
+    const s = car.stat;
+    car.el.querySelector('.stat').textContent = car.chr
+      ? `每秒送 ${s.n} 次・平均 ${s.n ? (s.sum / s.n).toFixed(1) : '-'} ms・最長 ${s.max.toFixed(1)} ms・合併 ${s.merged} 次・現在 ${car.last.toString(16).toUpperCase().padStart(2, '0')}`
+      : '未連線';
+    car.stat = { n: 0, sum: 0, max: 0, merged: 0 };
+  }
+}, 1000);
+
+// ---- 連線 ----
+async function addCar() {
+  if (!navigator.bluetooth) { toast('這個瀏覽器不支援網頁藍牙，請用 Android 的 Chrome'); return; }
+  const prefix = store.get('prefix', 'PT-'), showAll = store.get('showAll', false);
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice(showAll || !prefix
+      ? { acceptAllDevices: true, optionalServices: [0xFFE0] }
+      : { filters: [{ namePrefix: prefix }], optionalServices: [0xFFE0] });
+  } catch (e) { if (e.name !== 'NotFoundError') toast('取消或失敗：' + e.message); return; }
+  let car = cars.find(c => c.device === device || (device.id && c.id === device.id));
+  if (!car) {
+    const name = device.name || ('車' + (cars.length + 1));
+    car = { id: device.id, name, device, chr: null, map: loadMap(name),
+            opt: { on: true, mirror: false, trimL: 100, trimR: 100, ...store.get('mc_' + name, {}) },
+            acc: { L: 0, R: 0 }, last: 0, lastAt: 0, writing: false, pending: null, stat: { n: 0, sum: 0, max: 0, merged: 0 } };
+    device.addEventListener('gattserverdisconnected', () => onDrop(car));
+    cars.push(car); buildCarEl(car);
+  }
+  await connectCar(car);
+}
+async function connectCar(car) {
+  try {
+    toast('連線中… ' + car.name);
+    const server = await car.device.gatt.connect();     // 已選過的車：直接重連，不用再開清單
+    const svc = await server.getPrimaryService(0xFFE0);
+    car.chr = await svc.getCharacteristic(0xFFE1);
+    car.map = loadMap(car.name);
+    car.last = -1; car.lastAt = 0;
+    toast(car.name + ' 已連線');
+    requestWakeLock();
+  } catch (e) { car.chr = null; toast(car.name + ' 連線失敗：手機 App 是否還連著？'); }
+  carRender(car); render();
+}
+async function disconnectCar(car) {
+  if (car.chr) { car.dropping = true; await writeCar(car, 0); }
+  car.chr = null;
+  try { if (car.device.gatt.connected) car.device.gatt.disconnect(); } catch (e) {}
+  carRender(car); render();
+}
+function onDrop(car) {
+  const manual = car.dropping; car.dropping = false;
+  car.chr = null; carRender(car); render();
+  if (manual) return;
+  try { navigator.vibrate?.([300, 120, 300]); } catch (e) {}
+  if ($('stopOnDrop').checked) {
+    stopAll();
+    $('alertText').textContent = `${car.name} 斷線，已全部停止`;
+    $('alert').classList.add('show');
+  } else toast(car.name + ' 斷線');
+}
+$('alert').addEventListener('click', () => $('alert').classList.remove('show'));
+$('btnAdd').addEventListener('click', addCar);
+
+// ---- 全部停 ----
+function stopAll() {
+  touchActs.clear(); keyActs.clear(); testActs = new Set(); clearTimeout(testTimer);
+  for (const car of cars) if (car.chr) writeCar(car, 0);
+  render();
+}
+$('btnStop').addEventListener('click', stopAll);
+window.addEventListener('blur', stopAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+
+// ---- 觸控（多指）----
+for (const el of btnEls) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); touchActs.set(e.pointerId, el.dataset.act); render(); tick(); });
+  const up = e => { if (touchActs.delete(e.pointerId)) { render(); tick(); } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---- 鍵盤：W/S 左輪、↑/↓ 右輪、Q/E 滾刷、Z/C 後門、空白鍵 全部停 ----
+const KEYMAP = { w: 'L_FWD', s: 'L_BACK', arrowup: 'R_FWD', arrowdown: 'R_BACK', i: 'R_FWD', k: 'R_BACK', q: 'BRUSH_IN', e: 'BRUSH_OUT', z: 'DOOR_A', c: 'DOOR_B' };
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); stopAll(); return; }
+  if (KEYMAP[k]) { e.preventDefault(); keyActs.add(KEYMAP[k]); render(); tick(); }
+});
+window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (KEYMAP[k]) { keyActs.delete(KEYMAP[k]); render(); tick(); } });
+
+// ---- 校正測試：所有參與的車同步直走／後退 N 秒後自動停 ----
+for (let s = 1; s <= 10; s++) $('testSec').add(new Option(s + ' 秒', s));
+$('testSec').value = store.get('mc_testSec', 3);
+$('testSec').addEventListener('change', () => store.set('mc_testSec', +$('testSec').value));
+function runTest(dir) {
+  if (!cars.some(c => c.chr)) { toast('請先連線至少一台車'); return; }
+  clearTimeout(testTimer);
+  for (const car of cars) car.acc.L = car.acc.R = 0;
+  testActs = new Set(dir === 'f' ? ['L_FWD', 'R_FWD'] : ['L_BACK', 'R_BACK']);
+  render(); tick();
+  testTimer = setTimeout(() => { testActs = new Set(); render(); tick(); toast('測試結束：看哪台跑太快或偏一邊，再調速度'); }, +$('testSec').value * 1000);
+}
+$('btnTestF').addEventListener('click', () => runTest('f'));
+$('btnTestB').addEventListener('click', () => runTest('b'));
+
+// ---- 進階：節拍 ----
+$('tick').value = tickMs; $('tickV').textContent = tickMs + ' ms';
+$('tick').addEventListener('input', () => { tickMs = +$('tick').value; $('tickV').textContent = tickMs + ' ms'; store.set('mc_tick', tickMs); startTick(); });
+
+// 螢幕常亮
+let wakeLock = null;
+async function requestWakeLock() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cars.some(c => c.chr)) requestWakeLock(); });
+
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>

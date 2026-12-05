@@ -120,15 +120,15 @@
     background: #262a31; color: #fff; cursor: pointer; touch-action: none; min-width: 92px; text-align: center; }
   body.timerOn #timer { display: inline-block; }
   #timer.idle { color: var(--muted); }
-  #timer.st1 { color: #ffc08a; }
-  #timer.st2 { color: #ffe680; }
+  #timer.st1 { color: #ffe680; }
+  #timer.st2 { color: #ffc08a; }
   #timer.st3, #timer.st4, #timer.done { color: #ffb3b5; }
   #timer.st4, #timer.done { font-size: 32px; }
   #timerBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #fff; }
   #frame { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow .3s; }
-  /* 1:30 橘 → 1:00 黃 → 0:30 紅 → 0:20 紅框閃 → 時間到 紅框常亮 */
-  #frame.s1 { box-shadow: inset 0 0 0 6px #f08a3c; }
-  #frame.s2 { box-shadow: inset 0 0 0 8px #ffe14d; }
+  /* 1:30 黃 → 1:00 橘 → 0:30 紅 → 0:20 紅框閃 → 時間到 紅框常亮（越後面越急）*/
+  #frame.s1 { box-shadow: inset 0 0 0 6px #ffe14d; }
+  #frame.s2 { box-shadow: inset 0 0 0 8px #f08a3c; }
   #frame.s3 { box-shadow: inset 0 0 0 10px #e5484d; }
   #frame.s4 { animation: framePulse .7s steps(1) infinite; }
   #frame.s5 { box-shadow: inset 0 0 0 14px #e5484d; }
@@ -242,7 +242,7 @@
       <option value="tap">點一下計時數字開始</option>
       <option value="auto">第一次按控制鍵自動開始</option>
     </select></label>
-    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（1:30 橘、1:00 黃、0:30 紅、0:20 閃爍）</label>
+    <label><input type="checkbox" id="tmFrame"> 邊框顏色提醒（1:30 黃、1:00 橘、0:30 紅、0:20 閃爍）</label>
     <label><input type="checkbox" id="tmVib"> 震動提醒（每次換顏色、時間到）</label>
     <p>操作：計時數字點一下開始，長按 1.5 秒歸零。</p>
 
