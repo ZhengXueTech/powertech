@@ -415,6 +415,19 @@
   </section>
 
   <!-- FAQ -->
+  <section class="card" id="dual">
+    <h2>進階：一支手把控制兩塊板子（雙板模式）</h2>
+    <p>馬達不夠用，或想一塊板子管行駛、另一塊管掃地拖地時，可以用兩塊擴充板：<b>主板</b>接 PS2 接收器並把手把資料傳給<b>副板</b>，副板控制自己的馬達。</p>
+    <ul class="plain">
+      <li>接線只要兩條：主板 <code>D3</code> 接副板 <code>D2</code>，再加上兩塊板子的 <code>GND</code>。</li>
+      <li>兩塊板子各用自己的電池，<b>只共地，絕對不要把兩顆電池的正極連在一起</b>。</li>
+      <li>在配置台的「進階：雙板模式」啟用，先設定「主板」下載，再切到「副板」設定另一份下載，各自上傳。</li>
+      <li>副板超過約 0.2 秒收不到主板資料，所有馬達會自動煞車。</li>
+      <li><b>連動：</b>副板收到的手把資料和主板一樣，兩邊把同一顆按鍵都設定好，按下去兩塊板子就會一起動（例如行駛一起出力增加扭力），詳見說明書第六節。</li>
+    </ul>
+    <p><a class="btn primary" href="PS2Car_dual_board_manual.pdf" target="_blank" rel="noopener">📄 開啟雙板模式接線與安裝說明書（PDF）</a></p>
+  </section>
+
   <section id="faq">
     <h2 style="margin:26px 0 8px">❓ 常見問題</h2>
 
