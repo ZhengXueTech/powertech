@@ -9,7 +9,6 @@
 | 工具 | 資料夾 | 說明 |
 |---|---|---|
 | 清道達人網頁遙控器 | `controller/` | Web Bluetooth 遙控器，取代原廠 App |
-| 萬用遙控器（T-Display） | `tdisplay/` | 自製遙控器安裝教學與韌體（`UniRemote_v0.2.zip`）：BLE 控車、選單、Wi-Fi 手機／平板控制 |
 | PS2 小車配置台與教學 | `ps2car/` | Arduino PS2 手把小車：教學頁、網頁配置台、工具包 zip（`PS2_Car_tool_efun.zip`） |
 
 ## 新增工具
