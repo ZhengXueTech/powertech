@@ -372,43 +372,24 @@
     </div>
   </section>
 
-  <details class="panel setup" open>
+  <details class="panel setup">
     <summary>
-      <span class="setup-title">安裝與使用前準備</span>
-      <span class="setup-sub">第一次用這個工具的話，建議先看過這裡，之後可以收合起來</span>
+      <span class="setup-title">第一次用？三步驟把程式放進車子</span>
+      <span class="setup-sub">已經會了就不用打開</span>
     </summary>
     <div class="setup-body">
       <div class="setup-col">
-        <h3>一、下載 Arduino IDE</h3>
+        <h3>設計好之後這樣做</h3>
         <ol class="steps">
-          <li>到 Arduino 官方下載頁：<a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">arduino.cc/en/software</a>，依你的作業系統（Windows／macOS）下載安裝檔並安裝。</li>
-          <li>用 USB 接上擴充板後打開 Arduino IDE，到「工具 → 開發板」選對應的板子（例如 Arduino Uno），「工具 → 序列埠」選正確的連接埠，才能燒錄。</li>
+          <li>在下面設定好按鍵，按「<strong>複製程式碼</strong>」（或「下載 .ino」，再打開檔案全選複製）。</li>
+          <li>用 Arduino IDE 打開工具包 <code>PS2Car</code> 資料夾裡的 <code>PS2Car.ino</code>，全選（Ctrl+A）刪掉，貼上（Ctrl+V）並存檔。</li>
+          <li>USB 接上控制板，「工具 → 開發板」選 <strong>Arduino Uno</strong>，「工具 → 連接埠」選出現的 COM 埠，按「→」上傳。</li>
         </ol>
       </div>
       <div class="setup-col">
-        <h3>二、載入這台車專用的函式庫</h3>
-        <p class="note">這片 Emakefun 擴充板用的函式庫不是從「函式庫管理員」搜尋安裝的，而是要把檔案跟 .ino 放在同一個資料夾，Arduino IDE 才會一起編譯進去。</p>
-        <ol class="steps">
-          <li>建立一個新資料夾，<strong>名稱要跟下載的 .ino 檔名完全相同</strong>（例如 <code>PS2Car_generated</code>）——Arduino 規定 sketch 資料夾名稱跟 .ino 檔名都只能用英文字母、數字、底線、破折號（不能有中文或空格），而且兩者要完全一致，不一樣的話 IDE 會要你另存新檔或跳出「Invalid sketch name」錯誤。</li>
-          <li>把上面「下載 .ino」拿到的檔案放進這個資料夾。</li>
-          <li>把下面這 12 個檔案，從這個工具包資料夾裡整份複製到同一個資料夾：</li>
-        </ol>
-        <div class="chiplist">
-          <span>Emakefun_MotorDriver.h</span><span>Emakefun_MotorDriver.cpp</span>
-          <span>Emakefun_MS_PWMServoDriver.h</span><span>Emakefun_MS_PWMServoDriver.cpp</span>
-          <span>PS2X_lib.h</span><span>PS2X_lib.cpp</span>
-          <span>IRremote.h</span><span>IRremote.cpp</span>
-          <span>keymap.h</span><span>Keymap.cpp</span>
-          <span>Buzzer.h</span><span>Buzzer.cpp</span>
-          <span>RGBLed.h</span><span>RGBLed.cpp</span>
-          <span>Sounds.h</span>
-          <span>nRF24L01.h</span><span>nRF24L01.cpp</span>
-          <span>PinChangeInt.h</span>
-        </div>
-        <ol class="steps" start="4">
-          <li>用 Arduino IDE 打開資料夾裡的 .ino，按左上角「✓」驗證編譯，沒有紅字錯誤就可以燒錄了。</li>
-        </ol>
-        <p class="note ok">這 12 個檔案就是完整的一組，不需要另外安裝 Makeblock 或其他官方函式庫。只要把上面這份清單跟 .ino 放進同一個資料夾，換到全新的電腦、只裝 Arduino IDE 也能直接編譯。</p>
+        <h3>不用另外找函式庫</h3>
+        <p class="note ok">控制板需要的檔案都在工具包的 <code>PS2Car</code> 資料夾裡，跟 <code>PS2Car.ino</code> 放在一起就會自動編譯。不要把 <code>PS2Car.ino</code> 單獨拿出來，資料夾也不要改名。</p>
+        <p class="note">還沒有工具包或 Arduino IDE？看<a href="./#s1">安裝與使用指南</a>。</p>
       </div>
     </div>
   </details>
