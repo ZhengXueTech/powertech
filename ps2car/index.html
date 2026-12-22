@@ -194,6 +194,8 @@
       <a href="#s5">5 燈號測試</a>
       <a href="#hw">接線提醒</a>
       <a href="#map">預設按鍵</a>
+      <a href="#dual">雙板模式</a>
+      <a href="#link">連線版</a>
       <a href="#faq">常見問題</a>
     </nav>
     <div class="progress"><span id="progText">已完成 0 / 5</span><div class="bar"><i id="progBar"></i></div></div>
@@ -428,6 +430,30 @@
     <p><a class="btn primary" href="PS2Car_dual_board_manual.pdf" target="_blank" rel="noopener">📄 開啟雙板模式接線與安裝說明書（PDF）</a></p>
   </section>
 
+  <!-- 連線版 -->
+  <section class="card" id="link">
+    <h2>進階：一支手把控制兩台車（連線版）</h2>
+    <p>兩台車<b>各有自己的板子和 PS2 手把</b>，中間接 2 條線。平常各開各的；按一個鍵，就能用主車的手把同時控制兩台。</p>
+    <div style="position:relative;aspect-ratio:16/9;margin:14px 0;border-radius:12px;overflow:hidden;background:#000">
+      <iframe src="https://www.youtube-nocookie.com/embed/ZoGL-rQPsb4" title="PS2 小車連線版 實車示範影片" loading="lazy" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"
+        style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+    </div>
+    <p>影片打不開？<a href="https://youtu.be/ZoGL-rQPsb4" target="_blank" rel="noopener">到 YouTube 觀看</a></p>
+    <ul class="plain">
+      <li><b>連線：</b>主車按 <kbd>←</kbd> 兩台一起動，按 <kbd>→</kbd> 解除。</li>
+      <li><b>接線：</b>主車 <code>D3</code> 接副車 <code>D2</code>，再加上兩台的 <code>GND</code>。電池各用各的，<b>正極絕對不要相連</b>。</li>
+      <li><b>燒錄：</b>主車、副車的程式不同，兩台要燒同一個版本。上傳前先拔掉兩車之間的連線。</li>
+      <li><b>線掉了：</b>約 0.2 秒後，副車會自動改聽自己的手把。</li>
+    </ul>
+    <div class="hero-actions">
+      <a class="btn primary" href="PS2Car_link.zip" download>⬇ 下載連線版程式（主車＋副車）</a>
+      <a class="btn ghost" href="PS2Car_link_manual.pdf" target="_blank" rel="noopener">📄 開啟連線版說明書（PDF）</a>
+    </div>
+    <div class="note tip"><b class="t">💡 跟「雙板模式」差在哪？</b>
+      <p><b>雙板模式</b>：一台車裝兩塊板子，只有一支手把，用配置台自己設計按鍵。<br><b>連線版</b>：兩台車、兩支手把，程式固定，下載後直接燒錄。</p></div>
+  </section>
+
   <section id="faq">
     <h2 style="margin:26px 0 8px">❓ 常見問題</h2>
 
@@ -444,6 +470,7 @@
       <ul class="plain">
         <li>「連接埠」選錯了，重新在「工具 → 連接埠」選對 COM 埠、「開發板」選 Arduino Uno。</li>
         <li>0、1 腳位（RX/TX）接了模組干擾上傳。把那兩個腳位的線先拔掉，上傳成功再接回去。</li>
+        <li>兩塊板子（或兩台車）之間的連線沒拔，或 USB 沒插緊。先拔掉連線、插緊 USB 再上傳。</li>
       </ul>
     </div></details>
 
