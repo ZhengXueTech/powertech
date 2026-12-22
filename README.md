@@ -9,7 +9,14 @@
 | 工具 | 資料夾 | 說明 |
 |---|---|---|
 | 清道達人網頁遙控器 | `controller/` | Web Bluetooth 遙控器，取代原廠 App |
-| PS2 小車配置台與教學 | `ps2car/` | Arduino PS2 手把小車：教學頁、網頁配置台、工具包 zip（`PS2_Car_tool_efun.zip`） |
+| PS2 小車配置台與教學 | `ps2car/` | Arduino PS2 手把小車：一步一步的教學頁、網頁配置台、工具包（`PS2_Car_tool_efun.zip`）、雙板模式說明書、兩台車連線版（測試版，`PS2Car_link.zip`） |
+| 萬用遙控器（T-Display） | `tdisplay/` | 用 LILYGO T-Display 自製遙控器，可開 Wi-Fi 熱點讓 iPhone／iPad 控制 |
+| PT 控制器（通用版） | `pt-controller/` | 按鈕名稱可自訂，適用同樣藍牙協定的其他 PT 小車 |
+| 多車模式（測試） | `multicar/` | 一支手機同時連多台清道達人，同步派送指令 |
+
+## 更新紀錄
+
+- 2026-12-22：PS2 小車修正手把斷訊時車子可能衝一下的問題，**車上的程式要重新上傳**；教學頁改版為一次一步，新增燈號與按鍵的互動示範
 
 ## 新增工具
 
