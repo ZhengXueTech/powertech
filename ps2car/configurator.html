@@ -1459,15 +1459,15 @@
     push("void loop() {");
     if(isSlave){
       push("  bool psOk = linkPad.update();  // 副板：從主板收手把資料");
-      push("  if (psOk) { psFailCount = 0; } else { psFailCount++; }");
+      push("  if (psOk) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
       push("  if (psFailCount >= 1) {");
       push("    // 超過約 0.2 秒沒收到主板資料（線鬆脫/主板斷電/手把斷線）：所有馬達煞車，等資料恢復再繼續");
     } else {
       push("  static int vibrate = 0;");
       push("  bool psOk = ps2x->read_gamepad(false, vibrate);");
-      push("  if (psOk) { psFailCount = 0; } else { psFailCount++; }");
-      push("  if (psFailCount >= 3) {");
-      push("    // 手把訊號連續讀取失敗（可能太遠/沒電/斷線）：所有馬達煞車，等訊號恢復再繼續");
+      push("  if (psOk) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
+      push("  if (psFailCount >= 1) {");
+      push("    // 手把訊號讀取失敗（函式庫內已重試 5 次；可能太遠/沒電/斷線）：馬上煞車，不使用錯誤資料，等訊號恢復再繼續");
     }
     state.motors.forEach(function(m){ push("    " + m.name + "->run(BRAKE);"); });
     if(breatheOn || isSlave){
