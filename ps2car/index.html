@@ -367,7 +367,8 @@
     <p>選好後，下面會出現「左輪馬達／右輪馬達」的選單，選你車子實際接的馬達。</p>
 
     <h3>② 設定按鍵對應</h3>
-    <p>在手把圖上點一個按鍵（或搖桿軸），再選它要做什麼，例如「按住 ○ 時，伺服機轉到 35 度」「按住 R2 時，馬達 M3 前進」。設定好之後，右邊／下方就會即時更新程式碼。</p>
+    <p>最上面的<b>馬達位置圖</b>會畫出 M1～M4，旁邊就是控制它的按鍵，<b>點馬達就能改</b>。</p>
+    <p>伺服機和其他動作，在下面的手把圖上點一個按鍵（或搖桿軸），再選它要做什麼，例如「按住 ○ 時，伺服機轉到 35 度」「按住 R2 時，馬達 M3 前進」。設定好之後，右邊／下方就會即時更新程式碼。</p>
 
     <details class="more"><summary>常用的進階設定：死區、練習模式、即時切換</summary><div class="a">
     <table>
@@ -449,17 +450,26 @@
     </table>
     </div>
   </div></details></section></div>
-<div class="view" id="v-adv"><p class="lead2">車子會動之後再來。先選你的情況，點開看做法。</p><details class="card adv" id="dual"><summary><h2>一台車、兩塊板子（雙板模式）</h2><span>馬達不夠用時加一塊板子。一支手把，用配置台設計按鍵。</span></summary>
-    <p>馬達不夠用，或想一塊板子管行駛、另一塊管掃地拖地時，可以用兩塊擴充板：<b>主板</b>接 PS2 接收器並把手把資料傳給<b>副板</b>，副板控制自己的馬達。</p>
+<div class="view" id="v-adv"><p class="lead2">車子會動之後再來。先選你的情況，點開看做法。</p><details class="card adv" id="dual"><summary><h2>兩片板子，自己設計按鍵（雙板連線） <em>測試版</em></h2><span>最多 8 顆馬達。一台車裝兩片，或兩台車一起控制都可以。</span></summary>
+    <p>一片板子只能接 4 顆馬達。接上第二片，<b>主板</b>把手把資料傳給<b>副板</b>，就能控制 8 顆。</p>
+    <ol class="steps">
+      <li>打開配置台，在最上面的「馬達位置圖」點「<b>兩片板子</b>」。</li>
+      <li>到「進階：雙板連線」選「一台車、兩片板子」或「兩台車、兩支手把」。</li>
+      <li><b>點圖上的馬達</b>，選它要用哪個按鍵。也可以直接套用範本「8 顆馬達分開控制」。</li>
+      <li>「主板」「副板」各下載一次，各自上傳。</li>
+    </ol>
     <ul class="plain">
-      <li>接線只要兩條：主板 <code>D3</code> 接副板 <code>D2</code>，再加上兩塊板子的 <code>GND</code>。</li>
-      <li>兩塊板子各用自己的電池，<b>只共地，絕對不要把兩顆電池的正極連在一起</b>。</li>
-      <li>在配置台的「進階：雙板模式」啟用，先設定「主板」下載，再切到「副板」設定另一份下載，各自上傳。</li>
-      <li>副板超過約 0.2 秒收不到主板資料，所有馬達會自動煞車。</li>
-      <li><b>連動：</b>副板收到的手把資料和主板一樣，兩邊把同一顆按鍵都設定好，按下去兩塊板子就會一起動（例如行駛一起出力增加扭力），詳見說明書第六節。</li>
+      <li><b>接線：</b>主板 <code>D3</code> 接副板 <code>D2</code>，再接兩片的 <code>GND</code>。</li>
+      <li>兩片板子各用自己的電池，<b>正極絕對不要連在一起</b>。</li>
+      <li>上傳前先拔掉兩片板子之間的線。</li>
+      <li>副板約 0.2 秒收不到主板資料，馬達會自動煞車；有自己手把的副車，會改聽自己的手把。</li>
     </ul>
-    <p><a class="btn primary" href="PS2Car_dual_board_manual.pdf" target="_blank" rel="noopener">📄 開啟雙板模式接線與安裝說明書（PDF）</a></p>
-  </details><details class="card adv" id="link"><summary><h2>兩台車、兩支手把（連線版） <em>測試版</em></h2><span>平常各開各的，按一個鍵就能一支手把控制兩台。</span></summary>
+    <div class="hero-actions">
+      <a class="btn primary" href="configurator.html" target="_blank" rel="noopener">🎛 打開配置台</a>
+      <a class="btn ghost" href="PS2Car_dual_board_manual.pdf" target="_blank" rel="noopener">📄 開啟雙板連線說明書（PDF）</a>
+    </div>
+    <p class="faint">目前是<b>測試版</b>：電腦模擬通過，還沒在實車完整測過。第一次請先把輪子架高，照說明書第七章測試。</p>
+  </details><details class="card adv" id="link"><summary><h2>兩台車、兩支手把（連線版，現成程式） <em>測試版</em></h2><span>不用設計，下載就能燒。平常各開各的，按一個鍵就能一支手把控制兩台。</span></summary>
     <p>兩台車<b>各有自己的板子和 PS2 手把</b>，中間接 2 條線。平常各開各的；按一個鍵，就能用主車的手把同時控制兩台。</p>
     <div style="position:relative;aspect-ratio:16/9;margin:14px 0;border-radius:12px;overflow:hidden;background:#000">
       <iframe src="https://www.youtube-nocookie.com/embed/H2kjYZbuxV0" title="PS2 小車連線版 開機順序與模式示範影片" loading="lazy" allowfullscreen
