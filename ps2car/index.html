@@ -410,8 +410,8 @@
 <section class="card step" id="s5" data-step>
 <div class="step-head"><div class="badge"></div><h2 tabindex="-1">開機測試</h2></div>
 <p>先把車子<b>架高</b>，讓輪子離地。下面照順序測，都正常了再放到地上開。</p><ol class="steps">
-      <li>確認輪子離地，再打開車子電源，看到暗紫燈閃一下。</li>
-      <li>打開手把電源，等它和接收器連上。</li>
+      <li>確認輪子離地，<b>先打開手把電源</b>。</li>
+      <li><b>再打開車子電源</b>，看到暗紫燈閃一下。車子沒反應的話，手把保持開著，把車子關掉重開。</li>
       <li>推左／右搖桿，看輪子轉動方向對不對；按各個按鍵，看馬達與伺服機有沒有照你設定動作。</li>
       <li>都正常了再放到地上開。</li>
     </ol>
@@ -462,13 +462,23 @@
   </details><details class="card adv" id="link"><summary><h2>兩台車、兩支手把（連線版） <em>測試版</em></h2><span>平常各開各的，按一個鍵就能一支手把控制兩台。</span></summary>
     <p>兩台車<b>各有自己的板子和 PS2 手把</b>，中間接 2 條線。平常各開各的；按一個鍵，就能用主車的手把同時控制兩台。</p>
     <div style="position:relative;aspect-ratio:16/9;margin:14px 0;border-radius:12px;overflow:hidden;background:#000">
-      <iframe src="https://www.youtube-nocookie.com/embed/ZoGL-rQPsb4" title="PS2 小車連線版 實車示範影片" loading="lazy" allowfullscreen
+      <iframe src="https://www.youtube-nocookie.com/embed/H2kjYZbuxV0" title="PS2 小車連線版 開機順序與模式示範影片" loading="lazy" allowfullscreen
         referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"
         style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
     </div>
-    <p>影片打不開？<a href="https://youtu.be/ZoGL-rQPsb4" target="_blank" rel="noopener">到 YouTube 觀看</a></p>
+    <p>影片打不開？<a href="https://youtu.be/H2kjYZbuxV0" target="_blank" rel="noopener">到 YouTube 觀看</a></p>
+    <h3>開機順序</h3>
+    <ol class="steps">
+      <li>兩車之間的線<b>先不要接</b>。</li>
+      <li><b>先開手把，再開車。</b>一組能動了，再開另一組。</li>
+      <li>兩台都能動了，再接線。</li>
+      <li>結束時先拔線，再關電源。</li>
+    </ol>
+    <p>線接著卻只開主車，副車會從訊號線偷用主車的電，一直亮燈、嗶嗶叫。這時<b>先拔線</b>就會停。</p>
+    <h3>接線與操作</h3>
     <ul class="plain">
       <li><b>連線：</b>主車按 <kbd>←</kbd> 兩台一起動，按 <kbd>→</kbd> 解除。</li>
+      <li><b>副模式：</b>主車按住 <kbd>START</kbd> 約 0.3 秒，嗶三聲後，同一支手把分開控制兩台；再按住一次就離開。</li>
       <li><b>接線：</b>主車 <code>D3</code> 接副車 <code>D2</code>，再加上兩台的 <code>GND</code>。電池各用各的，<b>正極絕對不要相連</b>。</li>
       <li><b>燒錄：</b>主車、副車的程式不同，兩台要燒同一個版本。上傳前先拔掉兩車之間的連線。</li>
       <li><b>線掉了：</b>約 0.2 秒後，副車會自動改聽自己的手把。</li>
@@ -503,7 +513,7 @@
       <p>依序檢查：</p>
       <ol class="steps">
         <li>開機有沒有看到暗紫燈？沒有的話，程式可能沒上傳成功。</li>
-        <li>手把電池有電嗎？手把電源有打開、和接收器連上了嗎？</li>
+        <li>手把電池有電嗎？手把電源有打開、和接收器連上了嗎？手把保持開著，把車子關掉重開一次。</li>
         <li>PS2 接收器有插好嗎？</li>
         <li>電池有接好、電壓夠嗎？（見<a href="#hw">準備材料與接線</a>，先量電壓。）</li>
         <li>配置台裡該按鍵有真的設定對應的馬達嗎？</li>
