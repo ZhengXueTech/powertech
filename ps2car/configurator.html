@@ -378,6 +378,7 @@
   .stick-cap{font-weight:700; font-size:.92rem; white-space:nowrap;} .mcell small{color:var(--ink-soft);} .mcell .none{color:var(--ink-faint); font-size:.85rem;}
   .mlink{display:flex; flex-direction:column; gap:14px; font-size:.78rem; font-weight:700; color:var(--ink-soft); text-align:center;}
   .mlink span{border-bottom:3px solid var(--warn); padding:0 6px 3px; white-space:nowrap;} .mlink span+span{border-color:var(--btn-cross);}
+  .flash{margin-top:12px; padding:10px 14px; border-radius:10px; border-left:5px solid var(--warn); background:var(--accent-soft);} .flash.ok{border-color:var(--ok); background:var(--surface-2);} #mapDl{margin:12px 0 0;}
   #mapEdit{margin-top:14px; padding:14px; border-radius:12px; background:var(--surface-2);} #mapEdit h3{margin:0 0 8px;}
   .mform{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;} .mform label{font-size:.82rem; font-weight:600; min-width:0;} .mform select,.mform input{width:100%; margin-top:4px;}
   .two-col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
@@ -432,6 +433,8 @@
     <div id="mapBox"></div>
     <p class="note" style="margin:10px 0 0;">兩個鍵時，前面＝正轉、後面＝反轉。位置是示意，插線請看板子上印的 M1～M4。</p>
     <div id="mapEdit"></div>
+    <div id="mapFlash" class="flash" role="status"></div>
+    <div class="mbar" id="mapDl"><button type="button" class="btn primary" id="mapDlM">下載主板程式</button><button type="button" class="btn" id="mapDlS">下載副板固定程式</button></div>
   </section>
 
   <div class="grid">
@@ -674,18 +677,21 @@
                 <div class="field">
                   <label>② 細部選項</label>
                   <label class="check"><input type="checkbox" id="dlKey"> 按 ← 才開始連動、按 → 解除（不勾＝開機就連動）</label>
-                  <label class="check"><input type="checkbox" id="dlPad"> 副板也有自己的手把（線掉了可以接手）</label>
+                  <label class="check"><input type="checkbox" id="dlPad"> 副板也有自己的手把（線掉了可以接手，固定用一般版按鍵）</label>
+                  <label class="check" id="dlPadCRow" style="margin-left:24px;"><input type="checkbox" id="dlPadC"> 副板自己的手把，改用③設定的副板按鍵（改了要重燒副板）</label>
+                  <label class="check"><input type="checkbox" id="dlServo"> 副板有接伺服機，連動時一起控制（不勾＝只控制馬達）</label>
+                  <label class="check">副板板號（連動時的燈色）<select id="dlNo"><option value="1">1 紅</option><option value="2">2 黃</option><option value="3">3 綠</option><option value="4">4 藍</option><option value="5">5 紫</option></select></label>
                   <label class="check"><input type="checkbox" id="dlSub"> 副模式：按住 START，用部分按鍵單獨控制副板</label>
                   <label class="check"><input type="checkbox" id="dlCar"> 可以用手把設車號（長按 SELECT 2 秒）</label>
-                  <label class="check"><input type="checkbox" id="dlSel"> 短按 SELECT 切換戰車／遙控車（↑↓ 就能拿來控制馬達）</label>
+                  <label class="check"><input type="checkbox" id="dlSel"> 副模式中，短按 SELECT 切換戰車／遙控車（↑↓ 就能拿來控制馬達）</label>
                   <p class="note ok" id="dlLocks" style="margin:0;"></p>
                 </div>
                 <div class="field" id="dlSubBox">
                   <label>副模式按鍵：主板手把的哪些鍵，改控副板的馬達</label>
                   <div class="table-wrap"><table class="devtable" id="dlSubTable"><thead><tr><th>副板</th><th>正轉</th><th>反轉</th><th>速度</th></tr></thead><tbody></tbody></table></div>
-                  <p class="note" style="margin:0;">按住才轉，放開煞車。沒有列在這裡的按鍵和搖桿，照舊控制主板；主板的按鍵在③點「主板」後，點手把圖上的鍵來選。</p>
+                  <p class="note" style="margin:0;">按住才轉，放開煞車；想要按一下就一直轉，請點馬達位置圖上的馬達改「按法」。主板在副模式的按鍵，請點馬達位置圖上主板的馬達來改。</p>
                   <button type="button" class="btn" id="dlPreEight">套用範本：8 顆馬達分開控制</button>
-                  <p class="note" style="margin:0;">主板：左搖桿 M1、右搖桿 M2、L1/L2 M3、↑↓ M4。副板：←→ M1、□○ M2、R1/R2 M3、△✕ M4。套用後會改掉目前主板這些按鍵的設定，戰車／遙控車改成短按 SELECT 切換。套用後每一格都還能再改。</p>
+                  <p class="note" style="margin:0;">按住 START 後，主板：左右搖桿開車、L1/L2 M3、↑↓ M4。副板：←→ M1、□○ M2、R1/R2 M3、△✕ M4。平常（沒按 START）兩片都回到一般版按鍵，操作一樣。戰車／遙控車平常按 ↑↓，按住 START 之後改成短按 SELECT。套用後每一格都還能再改。</p>
                 </div>
                 <div class="field">
                   <label>③ 現在編輯哪一片板子的按鍵</label>
@@ -693,7 +699,7 @@
                     <button type="button" class="btn drive-card" id="dlProfMaster"><strong>主板</strong><span class="note">負責讀手把，並傳給副板</span></button>
                     <button type="button" class="btn drive-card" id="dlProfSlave"><strong>副板</strong><span class="note">連動時，照主板手把動作</span></button>
                   </div>
-                  <p class="note" style="margin:0;">兩片要<b>各自設定、各自下載、各自上傳</b>。改了①②的選項，兩片都要重新下載上傳。</p>
+                  <p class="note" style="margin:0;">副板的按鍵存在<b>主板程式</b>裡，改完只要重新上傳主板。副板要不要重燒，看最上面馬達位置圖的提示。</p>
                 </div>
                 <div class="field">
                   <label>④ 接線</label>
@@ -843,7 +849,7 @@
   // ================= 雙板連線：產生主板／副板的前半段（手把來源、連線、副模式、設定模式、燈號）=================
   // 後半段（馬達、搖桿、伺服）跟單板共用同一套產生程式
   var SUB_DEFAULT = { M1:{f:"PSB_PAD_UP",b:"PSB_PAD_DOWN",s:255}, M2:{f:"PSB_PAD_RIGHT",b:"PSB_PAD_LEFT",s:255}, M3:{f:"PSB_CIRCLE",b:"PSB_SQUARE",s:255}, M4:{f:"PSB_TRIANGLE",b:"PSB_CROSS",s:255} };
-  function defaultDual(){ return { enabled:false, rx:2, tx:3, trigger:"always", slavePad:false, sub:false, carSet:false, selMode:false, subMap:JSON.parse(JSON.stringify(SUB_DEFAULT)) }; }
+  function defaultDual(){ return { enabled:false, rx:2, tx:3, trigger:"always", slavePad:false, sub:false, carSet:false, selMode:false, mainMap:null, padCustom:false, servo:false, slaveNo:1, subMap:JSON.parse(JSON.stringify(SUB_DEFAULT)) }; }
   function fixDual(d){  // 補齊舊存檔沒有的欄位；補上的預設值＝舊版雙板的行為
     var b = defaultDual(); d = d || b;
     Object.keys(b).forEach(function(k){ if(d[k] === undefined || d[k] === null) d[k] = b[k]; });
@@ -871,34 +877,75 @@
   }
   function subRows(){  // 副模式實際有效的對應
     var d = stateMain.dual, ok = function(k){ return k && k !== "none" && !subLock(k) ? k : ""; };
-    return ["M1","M2","M3","M4"].map(function(id){ var r = d.subMap[id]; return { id:id, f:ok(r.f), b:ok(r.b), s:clamp(r.s,0,255) }; }).filter(function(r){ return r.f || r.b; });
+    return ["M1","M2","M3","M4"].map(function(id){ var r = d.subMap[id]; return { id:id, f:ok(r.f), b:ok(r.b), s:clamp(r.s,0,255), t:!!r.t }; }).filter(function(r){ return r.f || r.b; });
   }
 
+  // 新架構：主板讀手把、查按鍵、算出副板每顆馬達要怎麼轉，再把「指令」傳給副板。
+  // 副板只照指令轉馬達，所以改按鍵只要更新主板。
+  function withState(st, fn){ var keep = state; state = st; try{ return fn(); } finally{ state = keep; } }
+  function slaveLinkState(){ if(!stateSlave) stateSlave = loadSlaveState(); return stateSlave; }
+  function slaveProgState(){  // 副板程式裡「自己的手把」用的按鍵：預設固定用一般版
+    var s = slaveLinkState();
+    if(stateMain.dual.padCustom) return s;
+    var b = defaultState(); b.board = s.board; b.practiceMode = s.practiceMode; return b;
+  }
+  // 副模式中主板自己的馬達按鍵；沒另外設定（mainMap 為空）就和平常一樣
+  function mainRows(){
+    var d = stateMain.dual; if(!d.sub || !d.mainMap) return [];
+    var ok = function(k){ return k && k !== "none" && !subLock(k) ? k : ""; };
+    return stateMain.motors.filter(function(m){ return !driveSide(stateMain, m.id) && d.mainMap[m.id]; }).map(function(m){ var x = d.mainMap[m.id]; return { id:m.id, name:m.name, f:ok(x.f), b:ok(x.b), s:clamp(x.s, 0, 255), t:!!x.t }; });
+  }
+  function mainRow(id){ return mainRows().filter(function(x){ return x.id === id; })[0]; }
+  function toggleRules(m){  // 「按一下轉、再按一下停」；同一顆馬達有等級鎖定時以等級鎖定為準
+    var out = [], lv = false;
+    (currentRole() === "single" ? BTN_KEYS : freeKeys()).forEach(function(k){
+      var c = state.buttons[k]; if(!c || (c.type !== "toggle" && c.type !== "level")) return;
+      c.targets.forEach(function(t){ if(t.id !== m.id) return; if(c.type === "level") lv = true; else out.push({ key:k, dir:t.dir, speed:t.speed == null ? 255 : t.speed }); });
+    });
+    return lv ? [] : out;
+  }
+  function toggleVars(){ return state.motors.filter(function(m){ return toggleRules(m).length; }).map(function(m){ return m.name + "_on"; }); }
+
   function genDualHead(add, o){
-    var d = stateMain.dual, master = o.master, slave = !master;
+    var d = stateMain.dual, master = o.master, slave = !master, P = function(s){ add(s); };
     var key = d.trigger === "key", sub = d.sub && subRows().length > 0, own = master || d.slavePad;
-    var carSet = d.carSet && own, drive = o.drive, ms = o.modeSwitch;
-    var breath = drive && (d.carSet || (state.breathe && state.breathe.enabled));
-    var car0 = (state.breathe && state.breathe.enabled) ? clamp(state.breathe.car,1,4) : 1;
+    var carSet = master ? d.carSet : (own && (!d.padCustom || d.carSet));
+    var drive = o.drive, ms = o.modeSwitch, names = state.motors.map(function(m){ return m.name; });
+    var sst = slaveLinkState(), sDrive = sst.driveMode === "rc" || sst.driveMode === "tank";
+    var sMs = master && sDrive && (d.selMode || (sst.modeSwitch && sst.modeSwitch.enabled));
+    var anyMs = ms || sMs, selMode = d.selMode && anyMs && (master || d.padCustom);
+    var modeSrc = ms ? state : sst;
+    var breath = slave ? true : (drive && (d.carSet || (state.breathe && state.breathe.enabled)));
+    var car0 = slave ? clamp(d.slaveNo, 1, 5) : ((state.breathe && state.breathe.enabled) ? clamp(state.breathe.car, 1, 4) : 1);
     var kind = !drive ? "2" : (ms ? "(tankMode ? 1 : 0)" : (state.driveMode === "tank" ? "1" : "0"));
-    var selMode = d.selMode && ms, tapHere = selMode && own;  // 短按 SELECT 切換戰車／遙控車
-    var syncMode = selMode && (stateMain.driveMode === "rc" || stateMain.driveMode === "tank");  // 連動時副板跟著主板的模式
-    var mk = modeKeys(), names = state.motors.map(function(m){ return m.name; });
-    var P = function(s){ add(s); };
+    var mk = withState(modeSrc, modeKeys), tg = toggleVars();
+    var servoOn = master && d.servo, mRows = master && sub ? mainRows() : [], mTap = mRows.filter(function(x){ return x.t; });
+    // ↑↓ 平常沒被馬達或伺服用掉，就和一般版一樣用 ↑↓ 切換；短按 SELECT 只在副模式有用
+    var padSwitch = master && ms && [mk.mix, mk.tank].every(function(k){ var c = state.buttons[k]; return !c || c.type === "none"; });
 
     P("/*");
-    P(" * PS2 小車【雙板連線・" + (master ? "主板" : "副板") + "】　由 PS2 控制配置台產生（測試版）");
+    P(" * PS2 小車【雙板連線・" + (master ? "主板" : "副板固定程式") + "】新架構測試版　由 PS2 控制配置台產生");
     P(" * 接線：主板 D" + d.tx + "（S）-> 副板 D" + d.rx + "（S），兩片板子 GND 相接；各用各的電池，正極絕對不要相連。上傳前先拔掉這條連線。");
-    P(" * 連動：" + (key ? "主板手把按 ← 開始（兩片一起動）、按 → 解除" : "開機就自動連動，不用按鍵"));
-    P(" * 副板手把：" + (d.slavePad ? "有。收不到主板資料約 0.2 秒後，改聽副板自己的手把" : "沒有。收不到主板資料約 0.2 秒後，副板煞車"));
-    if(sub){
-      P(" * 副模式：主板手把按住 START 約 0.3 秒進入（嗶三聲）／離開（低音）。主板照常操作，下面這些鍵改控副板：");
-      subRows().forEach(function(r){ P(" *   副板 " + r.id + "：" + (r.f ? labelFor("btn", r.f) + "=正轉 " : "") + (r.b ? labelFor("btn", r.b) + "=反轉" : "")); });
+    if(master){
+      P(" * 做法：主板讀手把、查好按鍵，直接告訴副板「M1～M4 各往哪轉、多快」。改按鍵只要重新上傳主板。");
+      P(" * 連動：" + (key ? "主板手把按 ← 開始（兩片一起動）、按 → 解除" : "開機就自動連動，不用按鍵"));
+      if(sub){
+        P(" * 副模式：主板手把按住 START 約 0.3 秒進入（嗶三聲）／離開（低音）。搖桿照常開主板，按鍵改成：");
+        subRows().forEach(function(r){ P(" *   副板 " + r.id + "：" + (r.f ? labelFor("btn", r.f) + "=正轉 " : "") + (r.b ? labelFor("btn", r.b) + "=反轉" : "") + (r.t ? "（按一下轉，再按一下停）" : "")); });
+        mRows.forEach(function(r){ P(" *   主板 " + r.id + "：" + (r.f ? labelFor("btn", r.f) + "=正轉 " : "") + (r.b ? labelFor("btn", r.b) + "=反轉" : "") + (r.t ? "（按一下轉，再按一下停）" : "")); });
+      }
+      if(selMode) P(" * 戰車／遙控車：" + (padSwitch && sub ? "平常按 " + labelFor("btn", mk.mix) + "／" + labelFor("btn", mk.tank) + "，副模式中" : "") + "短按 SELECT 切換（高音＝遙控車、低音＝戰車）");
+      if(carSet) P(" * 車號：長按 SELECT 2 秒 -> ← → 選 1~5 -> 再按 SELECT 儲存（斷電也記得）");
+      P(" * 手把斷訊：兩片都煞車。斷訊超過半秒，要先放開所有按鍵、搖桿回中，才會再動。");
+      P(" * 副板要燒「副板固定程式」新架構版；舊版副板看不懂，不會動。");
+    } else {
+      P(" * 這份燒一次就好。以後改按鍵只要更新主板。");
+      P(" * 連動時：只照主板的指令轉馬達。超過約 0.2 秒沒收到就煞車；線接回後，每顆馬達要先放開再按才會轉。");
+      P(" * 自己的手把：" + (own ? "有。沒有主板訊號時可以自己開（" + (d.padCustom ? "用配置台副板的按鍵" : "固定用一般版按鍵") + "）" : "沒有。沒有主板訊號就煞車"));
+      if(carSet) P(" * 板號：自己的手把長按 SELECT 2 秒 -> ← → 選 1~5 -> 再按 SELECT 儲存（斷電也記得）");
+      P(" * 燈號：連動中＝板號顏色恆亮（1紅 2黃 3綠 4藍 5紫）；副模式＝和主板同色呼吸；急閃紅＝沒訊號；紫白交替＝主板是舊版程式");
     }
-    if(selMode) P(" * 戰車／遙控車：短按 SELECT 切換（高音＝遙控車、低音＝戰車）" + (syncMode ? "，連動時兩片一起切" : ""));
-    if(d.carSet){ P(" * 車號：長按 SELECT 2 秒 -> ← → 選 1~4 -> 再按 SELECT 儲存（斷電也記得）" + (slave && !own ? "；副板沒有手把，車號用配置台選的" : "")); }
     P(" * 開機聲：主板低音一聲、副板低音兩聲。行駛中聽到，代表那片板子掉電重開。");
-    P(" * 主板和副板要用同一次設定產生的程式，兩片都要上傳。");
     P(" */");
     if(carSet) P("#include <EEPROM.h>");
     P("#include <SoftwareSerial.h>");
@@ -909,18 +956,20 @@
     P("");
     P("Emakefun_MotorDriver mMotorDriver = Emakefun_MotorDriver(" + state.board.addr + ", MOTOR_DRIVER_BOARD_V" + state.board.version + ");");
     if(own){ P("PS2X *ps2rx;          // 這片板子自己的 PS2 接收器"); P("int psFailCount = 0;  // 手把連續讀取失敗次數"); }
-    P("SoftwareSerial linkSerial(" + d.rx + ", " + d.tx + ");  // RX, TX" + (master ? "（主板只用 TX 傳資料給副板）" : "（副板只用 RX 收主板資料）"));
-    if(ms) P("bool tankMode = " + (state.driveMode === "tank" ? "true" : "false") + ";  // false=遙控車模式, true=戰車模式");
+    P("SoftwareSerial linkSerial(" + d.rx + ", " + d.tx + ");  // RX, TX" + (master ? "（主板只用 TX 傳指令給副板）" : "（副板只用 RX 收主板指令）"));
+    if(anyMs && own) P("bool tankMode = " + (modeSrc.driveMode === "tank" ? "true" : "false") + ";  // false=遙控車模式, true=戰車模式");
     if(master){
-      P("bool linkMode = " + (key ? "false" : "true") + ";  // true 時把手把資料傳給副板");
+      P("const byte LINK_TX = " + d.tx + ";");
+      P("bool linkMode = " + (key ? "false" : "true") + ";  // 連動：主板同時指揮副板");
       if(sub){ P("bool subMode = false;  // 副模式"); P("byte beepSteps = 0;    // 提示音剩幾步，邊響邊開車不卡住"); }
     }
     P("RGBLed statusLed(A1, 1);  // 板載 RGB 燈（A1）");
     P("Buzzer buzzer(A0);        // 板載蜂鳴器（A0）");
     P("");
     o.devices();
+    if(own && tg.length){ P("// 按一下轉、再按一下停：0=停, 1=正轉, 2=反轉"); P("byte " + tg.join(" = 0, ") + " = 0;"); P(""); }
 
-    [ "// ---- 手把狀態：用法跟 PS2X 一樣（Button / ButtonPressed / Analog）----",
+    if(own) [ "// ---- 手把狀態：用法跟 PS2X 一樣（Button / ButtonPressed / Analog）----",
       "class Pad {",
       " public:",
       "  uint16_t cur, prev, off;  // off：這一圈不給這片板子用的按鍵",
@@ -930,42 +979,145 @@
       "  bool Button(uint16_t b) { return (cur & b & ~off) != 0; }",
       "  bool ButtonPressed(uint16_t b) { return (cur & b & ~off) && !(prev & b); }",
       "  byte Analog(byte which) { return ax[which - 5]; }  // PSS_RX=5, PSS_RY=6, PSS_LX=7, PSS_LY=8",
+      "  bool neutral() {  // 沒按任何鍵、搖桿在中間附近",
+      "    for (byte i = 0; i < 4; i++) if (abs((int)ax[i] - 128) > 50) return false;",
+      "    return cur == 0;",
+      "  }",
       "};",
       "Pad pad;",
       "Pad *ps2x = &pad;",
+      "bool waitNeutral = true;  // 開機或長時間斷訊後，要先放開才會動",
       "" ].forEach(P);
 
-    if(slave){
-      [ "// ---- 接收主板資料：8 個位元組（0xA5 一般 / 0xA6 副模式、按鍵 2、搖桿 4、檢查碼）----",
+    if(mTap.length) P("byte " + mTap.map(function(x){ return x.name + "_sub"; }).join(" = 0, ") + " = 0;  // 副模式「按一下轉」的狀態");
+    P("void brakeAll() {"); names.forEach(function(n){ P("  " + n + "->run(BRAKE);"); });
+    if(own) tg.forEach(function(v){ P("  " + v + " = 0;"); });
+    mTap.forEach(function(x){ P("  " + x.name + "_sub = 0;"); });
+    P("}"); P("");
+
+    if(master){
+      [ "// ---- 副板的馬達：主板先算好，再用指令傳過去 ----",
+        "class OutMotor {",
+        " public:",
+        "  byte dir, spd;  // dir：0=煞車, 1=正轉, 2=反轉, 3=放開",
+        "  OutMotor() : dir(0), spd(0) {}",
+        "  void run(byte c) { dir = c == FORWARD ? 1 : c == BACKWARD ? 2 : c == RELEASE ? 3 : 0; }",
+        "  void setSpeed(int s) { spd = constrain(s, 0, 255); }",
+        "};",
+        "OutMotor slaveOut[4];" ].forEach(P);
+      sst.motors.forEach(function(m){ P("OutMotor *S_" + m.name + " = &slaveOut[" + (m.slot - 1) + "];  // 副板 M" + m.slot + (m.note ? "：" + m.note : "")); });
+      var stg = withState(sst, toggleVars);
+      if(stg.length) P("byte " + stg.map(function(v){ return "S_" + v; }).join(" = 0, ") + " = 0;");
+      var ssv = servoOn ? sst.servos.slice(0, withState(sst, servoLimit)) : [];
+      if(servoOn){
+        [ "class OutServo {", " public:", "  byte angle;", "  OutServo() : angle(255) {}  // 255=不要動", "  void writeServo(int a) { angle = constrain(a, 0, 180); }", "};", "OutServo slaveServo[8];" ].forEach(P);
+        ssv.forEach(function(s){ P("int S_" + s.name + "_IDLE = " + s.idle + ";"); P("OutServo *S_" + s.name + " = &slaveServo[" + (s.slot - 1) + "];"); });
+      }
+      var subT = subRows().some(function(r){ return r.t; });
+      if(sub && subT) P("byte subOn[4] = {0, 0, 0, 0};  // 副模式「按一下轉」的狀態");
+      P("void slaveStop() {  // 副板全部停，按一下轉的也清掉");
+      P("  for (byte i = 0; i < 4; i++) { slaveOut[i].run(BRAKE); " + (sub && subT ? "subOn[i] = 0; " : "") + "}");
+      stg.forEach(function(v){ P("  S_" + v + " = 0;"); });
+      P("}");
+      [ "",
+        "// ---- 傳指令：0xB1、板號與模式、四顆馬達方向、四顆速度、檢查碼（共 8 個位元組）----",
+        "const byte BOARD_ALL = 0;  // 0=全部副板；1~5 留給以後指定板號",
+        "void sendMotors(byte kind, bool isSub) {",
+        "  byte pk[8] = {0xB1, (byte)(BOARD_ALL | (kind << 4) | (isSub ? 0x40 : 0)), 0, 0, 0, 0, 0, 0x5A};",
+        "  for (byte i = 0; i < 4; i++) { pk[2] |= slaveOut[i].dir << (i * 2); pk[3 + i] = slaveOut[i].spd; }",
+        "  for (byte i = 0; i < 7; i++) pk[7] ^= pk[i];",
+        "  linkSerial.write(pk, 8);",
+        "}" ].forEach(P);
+      if(servoOn) [ "void sendServos() {  // 0xB2、板號、八顆角度、檢查碼（共 11 個位元組）",
+        "  byte pk[11] = {0xB2, BOARD_ALL, 0, 0, 0, 0, 0, 0, 0, 0, 0x5A};",
+        "  for (byte i = 0; i < 8; i++) pk[2 + i] = slaveServo[i].angle;",
+        "  for (byte i = 0; i < 10; i++) pk[10] ^= pk[i];",
+        "  linkSerial.write(pk, 11);",
+        "}" ].forEach(P);
+      [ "bool linkOut = false;",
+        "void setLinkOut(bool on) {  // 沒連動時訊號腳不送電，減少副板被訊號線供電的情況",
+        "  if (on == linkOut) return;",
+        "  linkOut = on;",
+        "  slaveStop();",
+        "  if (on) { digitalWrite(LINK_TX, HIGH); pinMode(LINK_TX, OUTPUT); delay(2); return; }",
+        "  for (byte i = 0; i < 2; i++) { sendMotors(0, false); delay(5); }  // 先叫副板停",
+        "  pinMode(LINK_TX, INPUT);",
+        "}",
+        "" ].forEach(P);
+      if(sub){
+        var rows = subRows(), hold = rows.some(function(r){ return !r.t; });
+        P("// ---- 副模式：這些鍵改控副板的馬達 ----");
+        if(hold) [ "void keyMotor(byte i, uint16_t fwdKey, uint16_t backKey, byte spd) {  // 按住才轉",
+          "  bool f = pad.Button(fwdKey), b = pad.Button(backKey);",
+          "  slaveOut[i].spd = spd;",
+          "  slaveOut[i].dir = f == b ? 0 : (f ? 1 : 2);",
+          "}" ].forEach(P);
+        if(subT) [ "void tapMotor(byte i, uint16_t fwdKey, uint16_t backKey, byte spd) {  // 按一下轉、再按一下停",
+          "  if (pad.ButtonPressed(fwdKey)) subOn[i] = subOn[i] == 1 ? 0 : 1;",
+          "  if (pad.ButtonPressed(backKey)) subOn[i] = subOn[i] == 2 ? 0 : 2;",
+          "  slaveOut[i].spd = spd;",
+          "  slaveOut[i].dir = subOn[i];",
+          "}" ].forEach(P);
+        P("void runSubMode() {");
+        rows.forEach(function(r){ var m = sst.motors.filter(function(x){ return x.id === r.id; })[0]; P("  " + (r.t ? "tapMotor(" : "keyMotor(") + (m.slot - 1) + ", " + (r.f || "0") + ", " + (r.b || "0") + ", " + capSpeed(r.s) + ");  // 副板 " + r.id); });
+        P("}"); P("");
+      }
+      P("// ---- 連動：把手把轉成副板的馬達指令（副板「平常／連動」的按鍵）----");
+      P("void slaveKeys() {");
+      o.slaveBody(function(line){ P(line); }, servoOn);
+      P("}"); P("");
+    } else {
+      P("// 用插槽號碼找馬達／伺服：主板的指令只講 M1～M4");
+      P("Emakefun_DCMotor *motorAt[4] = {" + [1,2,3,4].map(function(n){ var m = state.motors.filter(function(x){ return Number(x.slot) === n; })[0]; return m ? m.name : "0"; }).join(", ") + "};");
+      P("Emakefun_Servo *servoAt[8] = {" + [1,2,3,4,5,6,7,8].map(function(n){ var s = state.servos.slice(0, servoLimit()).filter(function(x){ return Number(x.slot) === n; })[0]; return s ? s.name : "0"; }).join(", ") + "};");
+      [ "",
+        "// ---- 接收主板指令 ----",
         "class LinkRx {",
         " public:",
-        "  uint16_t buttons;",
-        "  byte ax[4];",
-        "  bool sub;",
-        "  LinkRx() : buttons(0), sub(false), n(0), got(false), lastRx(0) { ax[0] = ax[1] = ax[2] = ax[3] = 128; }",
-        "  bool update() {  // 回傳「最近 0.2 秒內有收到主板資料」",
+        "  byte head, dirs, spd[4], angle[8], waitStop;  // waitStop：接回後還沒放開過的馬達",
+        "  bool fresh, freshServo;",
+        "  LinkRx() : head(0), dirs(0), waitStop(0x0F), fresh(false), freshServo(false), n(0), len(0), got(false), lastRx(0), oldAt(0) {}",
+        "  bool update() {  // 回傳「最近 0.2 秒內有收到主板指令」",
         "    while (waitByte()) {",
         "      byte b = linkSerial.read();",
         "      if (n == 0) {",
-        "        if (b == 0xA5 || b == 0xA6) buf[n++] = b;",
-        "      } else {",
-        "        buf[n++] = b;",
-        "        if (n == 8) {",
-        "          n = 0;",
-        "          if ((buf[1] ^ buf[2] ^ buf[3] ^ buf[4] ^ buf[5] ^ buf[6]) == buf[7]) {",
-        "            buttons = buf[1] | ((uint16_t)buf[2] << 8);",
-        "            for (byte i = 0; i < 4; i++) ax[i] = buf[3 + i];",
-        "            sub = (buf[0] == 0xA6);",
-        "            lastRx = millis();",
-        "            got = true;",
-        "          }",
-        "        }",
+        "        len = b == 0xB2 ? 11 : (b == 0xB1 || b == 0xA5 || b == 0xA6) ? 8 : 0;",
+        "        if (len) buf[n++] = b;",
+        "        continue;",
         "      }",
+        "      buf[n++] = b;",
+        "      if (n < len) continue;",
+        "      n = 0;",
+        "      take();",
         "    }",
         "    n = 0;  // 一包中間斷掉就丟掉重來，不會讀錯位",
         "    return got && (millis() - lastRx) < 200;",
         "  }",
+        "  bool oldMaster() { return oldAt && millis() - oldAt < 300; }  // 收到的是舊版主板的訊號",
         " private:",
+        "  void take() {",
+        "    byte x = 0;",
+        "    if (buf[0] == 0xA5 || buf[0] == 0xA6) {",
+        "      for (byte i = 1; i < 7; i++) x ^= buf[i];",
+        "      if (x == buf[7]) oldAt = millis() | 1;",
+        "      return;",
+        "    }",
+        "    x = 0x5A;",
+        "    for (byte i = 0; i < len - 1; i++) x ^= buf[i];",
+        "    if (x != buf[len - 1]) return;",
+        "    byte to = buf[1] & 0x07;",
+        "    if (to != 0 && to != carNo) return;  // 不是給這片的",
+        "    if (buf[0] == 0xB2) {",
+        "      for (byte i = 0; i < 8; i++) angle[i] = buf[2 + i];",
+        "      freshServo = true;",
+        "      return;",
+        "    }",
+        "    head = buf[1];",
+        "    dirs = buf[2];",
+        "    for (byte i = 0; i < 4; i++) spd[i] = buf[3 + i];",
+        "    lastRx = millis();",
+        "    got = fresh = true;",
+        "  }",
         "  bool waitByte() {",
         "    if (linkSerial.available()) return true;",
         "    if (n == 0) return false;",
@@ -973,31 +1125,46 @@
         "    while (millis() - t0 < 3) if (linkSerial.available()) return true;",
         "    return false;",
         "  }",
-        "  byte buf[8], n;",
+        "  byte buf[11], n, len;",
         "  bool got;",
-        "  unsigned long lastRx;",
-        "};",
-        "LinkRx linkRx;",
-        "byte lastState = 255;  // 上一圈聽誰的：0=都沒有, 1=主板, 2=自己的手把, 3=主板副模式",
-        "" ].forEach(P);
-    } else {
-      [ "// ---- 傳給副板：8 個位元組（開頭、按鍵 2、搖桿 4、檢查碼）----",
-        "void sendPacket(byte head, uint16_t b, byte a0, byte a1, byte a2, byte a3) {",
-        "  byte pk[8] = {head, (byte)(b & 0xFF), (byte)(b >> 8), a0, a1, a2, a3, 0};",
-        "  pk[7] = pk[1] ^ pk[2] ^ pk[3] ^ pk[4] ^ pk[5] ^ pk[6];",
-        "  linkSerial.write(pk, 8);",
+        "  unsigned long lastRx, oldAt;",
+        "};" ].forEach(function(l){ if(l === "class LinkRx {"){ P("byte carNo = " + car0 + ";  // 板號 1~5"); } P(l); });
+      [ "LinkRx linkRx;",
+        "byte lastState = 255;  // 上一圈聽誰的：0=都沒有, 1=主板, 2=自己的手把",
+        "",
+        "void runCommands() {  // 照主板的指令轉馬達",
+        "  if (linkRx.fresh) {",
+        "    linkRx.fresh = false;",
+        "    for (byte i = 0; i < 4; i++) {",
+        "      if (!motorAt[i]) continue;",
+        "      byte dir = (linkRx.dirs >> (i * 2)) & 3;",
+        "      if (dir == 0 || dir == 3) linkRx.waitStop &= ~(1 << i);  // 放開過了，之後可以轉",
+        "      if (dir == 3) motorAt[i]->run(RELEASE);",
+        "      else if (dir == 0 || (linkRx.waitStop & (1 << i))) motorAt[i]->run(BRAKE);",
+        "      else { motorAt[i]->setSpeed(linkRx.spd[i]); motorAt[i]->run(dir == 1 ? FORWARD : BACKWARD); }",
+        "    }",
+        "  }",
+        "  if (linkRx.freshServo) {",
+        "    static byte last[8] = {255, 255, 255, 255, 255, 255, 255, 255};",
+        "    linkRx.freshServo = false;",
+        "    for (byte i = 0; i < 8; i++)",
+        "      if (servoAt[i] && linkRx.angle[i] <= 180 && linkRx.angle[i] != last[i]) { last[i] = linkRx.angle[i]; servoAt[i]->writeServo(last[i]); }",
+        "  }",
         "}",
         "" ].forEach(P);
     }
 
-    P("void brakeAll() {"); names.forEach(function(n){ P("  " + n + "->run(BRAKE);"); }); P("}"); P("");
-
-    if(breath || (slave && sub) || carSet){
-      P("// 車號 1~4：呼吸一輪的毫秒數，1 號最慢、4 號最快");
-      P("const unsigned int BREATH_PERIODS[4] = {4000, 2700, 1800, 1200};");
-      P("byte carNo = " + car0 + ";");
-    }
-    if(breath || (slave && sub)){
+    if(master && (breath || carSet)) P("byte carNo = " + car0 + ";");
+    if(breath || carSet){ P("// 車號（板號）1~5：呼吸一輪的毫秒數，1 號最慢、5 號最快"); P("const unsigned int BREATH_PERIODS[5] = {4000, 2700, 1800, 1200, 800};"); }
+    if(slave || carSet)
+      [ "void setNumberColor(byte no) {  // 1紅 2黃 3綠 4藍 5紫",
+        "  if (no == 1) statusLed.setColor(200, 0, 0);",
+        "  else if (no == 2) statusLed.setColor(180, 110, 0);",
+        "  else if (no == 3) statusLed.setColor(0, 200, 0);",
+        "  else if (no == 4) statusLed.setColor(0, 0, 220);",
+        "  else statusLed.setColor(130, 0, 170);",
+        "}" ].forEach(P);
+    if(breath){
       [ "void setBreathColor(byte kind) {  // 1=戰車紅, 0=遙控車綠, 2=手動藍",
         "  unsigned long period = BREATH_PERIODS[carNo - 1];",
         "  int t = (int)((millis() % period) * 200UL / period);",
@@ -1007,23 +1174,22 @@
         "  else statusLed.setColor(0, t * 60 / 100, 90 + t * 165 / 100);",
         "}" ].forEach(P);
     }
-    [ "void setSteadyColor(byte kind) {",
+    if(master) [ "void setSteadyColor(byte kind) {",
       "  if (kind == 1) statusLed.setColor(200, 0, 0);",
       "  else if (kind == 0) statusLed.setColor(0, 200, 0);",
       "  else statusLed.setColor(0, 0, 200);",
-      "}",
-      "void setLostColor() { statusLed.setColor(((millis() / 120) % 2) ? 255 : 0, 0, 0); }  // 收不到訊號：急閃紅",
-      "" ].forEach(P);
+      "}" ].forEach(P);
+    P("void setLostColor() { statusLed.setColor(((millis() / 120) % 2) ? 255 : 0, 0, 0); }  // 收不到訊號：急閃紅"); P("");
 
     if(carSet){
-      [ "// ---- 設定車號：長按 SELECT 2 秒進入，馬達鎖住 ----",
+      [ "// ---- 設定車號（板號）：長按 SELECT 2 秒進入，馬達鎖住 ----",
         "bool settingsMode = false;",
         "bool settingsWaitRelease = false;",
         "unsigned long selectDownAt = 0;",
         "void loadCarNo() {",
         "  if (EEPROM.read(0) != 0x5A) return;",
         "  byte v = EEPROM.read(1);",
-        "  if (v >= 1 && v <= 4) carNo = v;",
+        "  if (v >= 1 && v <= 5) carNo = v;",
         "}",
         "bool handleSettings(bool allowEnter) {  // 回傳 true = 設定中",
         "  bool sel = pad.Button(PSB_SELECT);",
@@ -1048,14 +1214,14 @@
         "    buzzer.tone(2000, 80);",
         "    return true;",
         "  }",
-        "  if (pad.ButtonPressed(PSB_PAD_RIGHT)) { carNo = carNo % 4 + 1; buzzer.tone(1800, 40); }",
-        "  if (pad.ButtonPressed(PSB_PAD_LEFT)) { carNo = (carNo + 2) % 4 + 1; buzzer.tone(1200, 40); }",
+        "  if (pad.ButtonPressed(PSB_PAD_RIGHT)) { carNo = carNo % 5 + 1; buzzer.tone(1800, 40); }",
+        "  if (pad.ButtonPressed(PSB_PAD_LEFT)) { carNo = (carNo + 3) % 5 + 1; buzzer.tone(1200, 40); }",
         "  return true;",
         "}",
-        "void showSettings() {  // 白燈閃「車號」下",
+        "void showSettings() {  // 用板號的顏色，閃「車號」下",
         "  brakeAll();",
         "  unsigned long t = millis() % (carNo * 400UL + 800UL);",
-        "  if (t < carNo * 400UL && (t % 400) < 200) statusLed.setColor(160, 160, 160);",
+        "  if (t < carNo * 400UL && (t % 400) < 200) setNumberColor(carNo);",
         "  else statusLed.setColor(0, 0, 0);",
         "  statusLed.show();",
         "  delay(50);",
@@ -1063,7 +1229,7 @@
         "" ].forEach(P);
     }
 
-    if(tapHere){
+    if(selMode && own){
       [ "// ---- 短按 SELECT：放開時才算一次；按超過 0.6 秒不算（長按留給設定車號）----",
         "unsigned long tapDownAt = 0;  // 0=沒按, 1=這次不算, 其他=按下的時間",
         "bool selectTap() {",
@@ -1080,7 +1246,8 @@
 
     if(sub && master){
       var used = {}; subRows().forEach(function(r){ if(r.f) used[r.f] = 1; if(r.b) used[r.b] = 1; });
-      P("// 副模式中借給副板用的按鍵，主板不理它們");
+      mRows.forEach(function(r){ if(r.f) used[r.f] = 1; if(r.b) used[r.b] = 1; });
+      P("// 副模式中另有用途的按鍵，平常的功能先關掉");
       P("const uint16_t SUB_KEYS = " + Object.keys(used).join(" | ") + ";");
       [ "const unsigned long START_HOLD_MS = 300;  // START 要按住多久才切換（防誤觸）",
         "unsigned long startDownAt = 0;",
@@ -1098,6 +1265,23 @@
         "  }",
         "  return false;",
         "}",
+      ].concat(mRows.length ? [
+        "// 副模式中主板自己的馬達：dir 0=煞車, 1=正轉, 2=反轉",
+        "void driveMotor(Emakefun_DCMotor *m, byte dir, byte spd) {",
+        "  if (dir == 0) { m->run(BRAKE); return; }",
+        "  m->setSpeed(spd);",
+        "  m->run(dir == 1 ? FORWARD : BACKWARD);",
+        "}",
+        "byte holdDir(uint16_t f, uint16_t b) {  // 按住才轉；同時按不動",
+        "  bool x = pad.cur & f, y = pad.cur & b;",
+        "  return x == y ? 0 : (x ? 1 : 2);",
+        "}" ] : [], mTap.length ? [
+        "byte tapDir(byte now, uint16_t f, uint16_t b) {  // 按一下轉、再按一下停",
+        "  uint16_t p = pad.cur & ~pad.prev;",
+        "  if (p & f) now = now == 1 ? 0 : 1;",
+        "  if (p & b) now = now == 2 ? 0 : 2;",
+        "  return now;",
+        "}" ] : [], [
         "void loopWait() {  // 每圈等 50ms；要響提示音時用這段時間響",
         "  if (beepSteps > 0) {",
         "    beepSteps--;",
@@ -1105,26 +1289,14 @@
         "  }",
         "  delay(50);",
         "}",
-        "" ].forEach(P);
-    }
-    if(sub && slave){
-      [ "// ---- 副模式：主板手把用按鍵控制這片板子（按住才轉，放開煞車）----",
-        "void keyMotor(Emakefun_DCMotor *m, uint16_t fwdKey, uint16_t backKey, byte spd) {",
-        "  bool f = pad.Button(fwdKey), b = pad.Button(backKey);",
-        "  if (f == b) { m->run(BRAKE); return; }  // 都沒按或同時按：煞車",
-        "  m->setSpeed(spd);",
-        "  m->run(f ? FORWARD : BACKWARD);",
-        "}",
-        "void runSubMode() {" ].forEach(P);
-      subRows().forEach(function(r){ P("  keyMotor(" + motorById(r.id).name + ", " + (r.f || "0") + ", " + (r.b || "0") + ", " + r.s + ");  // " + r.id); });
-      P("}"); P("");
+        "" ]).forEach(P);
     }
 
     P("void setup() {");
     P("  Serial.begin(" + state.board.baud + ");");
     if(own) P("  ps2rx = mMotorDriver.getSensor(E_PS2X);");
     P("  linkSerial.begin(19200);  // 兩片板子的傳輸速度要一樣");
-    if(master) P("  linkSerial.stopListening();  // 主板只傳送，不接收");
+    if(master){ P("  linkSerial.stopListening();  // 主板只傳送，不接收"); P("  pinMode(LINK_TX, INPUT);     // 還沒連動前不送電"); }
     if(carSet) P("  loadCarNo();");
     P("  mMotorDriver.begin(50);");
     names.forEach(function(n){ P("  " + n + "->setSpeed(255);"); });
@@ -1132,93 +1304,105 @@
     P("  statusLed.setColor(40, 0, 40);  // 開機：暗紫燈");
     P("  statusLed.show();");
     if(master){ P("  buzzer.tone(500, 200);  // 開機聲：主板低音一聲"); P("  delay(200);"); }
-    else { P("  delay(400);"); P("  statusLed.setColor(0, 60, 80);  // 青藍閃一下：這片是副板"); P("  statusLed.show();"); P("  buzzer.tone(500, 100);  // 開機聲：副板低音兩聲"); P("  delay(100);"); P("  buzzer.tone(500, 100);"); }
+    else { P("  delay(400);"); P("  setNumberColor(carNo);  // 閃一下板號顏色"); P("  statusLed.show();"); P("  buzzer.tone(500, 100);  // 開機聲：副板低音兩聲"); P("  delay(100);"); P("  buzzer.tone(500, 100);"); P("  delay(300);"); }
     P("}"); P("");
 
     P("void loop() {");
     var readOwn = "pad.set(ps2rx->ButtonDataByte(), ps2rx->Analog(PSS_RX), ps2rx->Analog(PSS_RY), ps2rx->Analog(PSS_LX), ps2rx->Analog(PSS_LY));";
     var base = breath ? "setBreathColor(" + kind + ");" : "setSteadyColor(" + kind + ");";
+    var linked = [sub ? "subMode" : "", "linkMode"].filter(Boolean).join(" || ");
+    var modeSwitchCode = function(){
+      if(!anyMs) return;
+      if(selMode){
+        if(padSwitch && sub) P("  if (!subMode) tapDownAt = 1;  // 平常和副車一樣用 ↑↓ 切換，短按 SELECT 只在副模式有用");
+        P("  " + (padSwitch && sub ? "else " : "") + "if (selectTap()) {  // 短按 SELECT：戰車／遙控車互換"); P("    tankMode = !tankMode;"); P("    buzzer.tone(tankMode ? 1000 : 2000, 60);"); P("  }");
+      }
+      if(!selMode || (padSwitch && sub)){
+        P("  if (tankMode && ps2x->ButtonPressed(" + mk.mix + ")) { tankMode = false; buzzer.tone(2000, 60); }   // 遙控車模式");
+        P("  else if (!tankMode && ps2x->ButtonPressed(" + mk.tank + ")) { tankMode = true; buzzer.tone(1000, 60); }  // 戰車模式");
+      }
+    };
     if(master){
-      P("  if (ps2rx->read_gamepad(false, 0)) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
+      P("  static unsigned long failAt = 0;");
+      P("  if (ps2rx->read_gamepad(false, 0)) {");
+      P("    if (psFailCount > 0 && millis() - failAt > 500) waitNeutral = true;  // 斷訊太久：先放開才會再動");
+      P("    psFailCount = 0;");
+      P("  } else if (psFailCount < 100) { if (psFailCount++ == 0) failAt = millis(); }");
       P("  if (psFailCount >= 1) {");
-      P("    // 手把訊號讀取失敗：馬上煞車、停止傳資料，不使用錯誤資料");
+      P("    // 手把訊號讀取失敗：兩片馬上煞車，不使用錯誤資料");
+      P("    if (psFailCount == 1) { slaveStop(); if (linkOut) sendMotors(0, false); }");
       if(sub) P("    startDownAt = 0;");
-      if(tapHere) P("    tapDownAt = 1;");
+      if(selMode) P("    tapDownAt = 1;");
       P("    brakeAll();"); P("    setLostColor();"); P("    statusLed.show();"); P("    return;"); P("  }");
       P("  " + readOwn);
       if(sub) P("  pad.off = 0;");
-      if(carSet) P("  if (handleSettings(" + ([key ? "!linkMode" : "", sub ? "!subMode" : ""].filter(Boolean).join(" && ") || "true") + ")) { " + (tapHere ? "tapDownAt = 1; " : "") + "showSettings(); return; }");
+      P("  if (waitNeutral && pad.neutral()) waitNeutral = false;");
+      P("  if (waitNeutral) {");
+      P("    brakeAll();"); P("    slaveStop();"); P("    if (linkOut) sendMotors(" + kind + ", false);"); P("    " + base); P("    statusLed.show();"); P("    delay(50);"); P("    return;"); P("  }");
+      if(carSet) P("  if (handleSettings(" + ([key ? "!linkMode" : "", sub ? "!subMode" : ""].filter(Boolean).join(" && ") || "true") + ")) { " + (selMode ? "tapDownAt = 1; " : "") + "slaveStop(); if (linkOut) sendMotors(" + kind + ", false); showSettings(); return; }");
       if(sub){
-        P("  if (startHeld()) {  // 副模式：進入／離開");
-        P("    subMode = !subMode;");
+        P("  if (startHeld()) {  // 副模式：進入／離開（按一下轉的馬達都先停）");
+        P("    subMode = !subMode;"); P("    brakeAll();"); P("    slaveStop();");
         P("    if (subMode) {");
         if(key) P("      linkMode = false;");
-        P("      beepSteps = 6;  // 嗶三聲");
-        P("    } else {");
-        P("      beepSteps = 0;");
-        P("      sendPacket(0xA6, 0, " + kind + ", 128, 128, 128);  // 先叫副板停");
-        P("      buzzer.tone(800, 150);");
-        P("    }");
-        P("  }");
+        P("      beepSteps = 6;  // 嗶三聲"); P("    } else {"); P("      beepSteps = 0;"); P("      if (linkOut) sendMotors(" + kind + ", false);  // 先叫副板停，再響提示音"); P("      buzzer.tone(800, 150);"); P("    }"); P("  }");
       }
       if(key){
         P("  if (" + (sub ? "!subMode && " : "") + "!linkMode && ps2x->ButtonPressed(PSB_PAD_LEFT)) {  // ← 開始連動");
         P("    linkMode = true;"); P("    buzzer.tone(2500, 60);"); P("    delay(40);"); P("    buzzer.tone(2500, 60);"); P("  }");
         P("  if (linkMode && ps2x->ButtonPressed(PSB_PAD_RIGHT)) {  // → 解除連動");
-        P("    linkMode = false;"); P("    sendPacket(0xA5, " + (syncMode ? "tankMode ? PSB_SELECT : 0" : "0") + ", 128, 128, 128, 128);  // 先叫副板停"); P("    buzzer.tone(800, 150);"); P("  }");
+        P("    linkMode = false;"); P("    setLinkOut(false);"); P("    buzzer.tone(800, 150);"); P("  }");
       }
-      if(selMode){
-        P("  if (selectTap()) {  // 短按 SELECT：戰車／遙控車互換");
-        P("    tankMode = !tankMode;"); P("    buzzer.tone(tankMode ? 1000 : 2000, 60);"); P("  }");
-      }
-      if(sub){ P("  if (subMode) {"); P("    sendPacket(0xA6, pad.cur, " + kind + ", 128, 128, 128);"); P("    pad.off = SUB_KEYS;"); P("  } else if (linkMode) {"); }
-      else P("  if (linkMode) {");
-      if(syncMode) P("    // SELECT 那一格改放主板的模式（1=戰車、0=遙控車），副板跟著切");
-      P("    sendPacket(0xA5, " + (syncMode ? "(pad.cur & ~(uint16_t)PSB_SELECT) | (tankMode ? PSB_SELECT : 0)" : "pad.cur") + ", pad.ax[0], pad.ax[1], pad.ax[2], pad.ax[3]);"); P("  }");
-    } else {
-      P("  bool linkOk = linkRx.update();");
-      if(own){
-        P("  if (!linkOk) {  // 收不到主板才讀自己的手把");
-        P("    if (ps2rx->read_gamepad(false, 0)) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
-        P("  }");
-        P("  byte src = linkOk ? (linkRx.sub ? 3 : 1) : (psFailCount < 1 ? 2 : 0);");
-      } else P("  byte src = linkOk ? (linkRx.sub ? 3 : 1) : 0;");
-      P("  if (src != lastState) {  // 換人控制：先煞車");
-      P("    brakeAll();");
-      if(carSet) P("    if (settingsMode) { settingsMode = false; loadCarNo(); }");
-      P("  }");
-      P("  if (src == 0) {"); P("    setLostColor();"); P("    statusLed.show();"); P("    lastState = 0;"); P("    return;"); P("  }");
-      if(own){ P("  if (src == 2) " + readOwn); P("  else pad.set(linkRx.buttons, linkRx.ax[0], linkRx.ax[1], linkRx.ax[2], linkRx.ax[3]);"); }
-      else P("  pad.set(linkRx.buttons, linkRx.ax[0], linkRx.ax[1], linkRx.ax[2], linkRx.ax[3]);");
-      if(tapHere) P("  if (src != lastState) tapDownAt = 1;");
-      P("  if (src != lastState) pad.prev = pad.cur;  // 換人控制的那一圈不算「剛按下」");
-      P("  lastState = src;");
-      if(carSet) P("  if (handleSettings(src == 2)) { " + (tapHere ? "tapDownAt = 1; " : "") + "showSettings(); return; }");
-      P("  if (src == 3) {");
-      if(sub){ P("    setBreathColor(linkRx.ax[0]);  // 跟主板同色呼吸"); P("    statusLed.show();"); P("    runSubMode();"); }
-      else P("    brakeAll();  // 這份程式沒有開副模式");
-      P("    delay(50);"); P("    return;"); P("  }");
-    }
-    if(selMode && slave){
-      if(syncMode) P("  if (src == 1) tankMode = pad.Button(PSB_SELECT);  // 連動中：跟主板同一種模式");
-      if(own){ P("  if (src == 2 && selectTap()) {  // 短按 SELECT：戰車／遙控車互換"); P("    tankMode = !tankMode;"); P("    buzzer.tone(tankMode ? 1000 : 2000, 60);"); P("  }"); }
-    }
-    if(ms && !selMode){
-      P("  if (tankMode && ps2x->ButtonPressed(" + mk.mix + ")) { tankMode = false; buzzer.tone(2000, 60); }   // 遙控車模式");
-      P("  else if (!tankMode && ps2x->ButtonPressed(" + mk.tank + ")) { tankMode = true; buzzer.tone(1000, 60); }  // 戰車模式");
-    }
-    P("  // ---- 燈號 ----");
-    if(master){
+      P("  setLinkOut(" + linked + ");");
+      if(sub){ P("  if (subMode) {"); P("    runSubMode();"); P("    pad.off = SUB_KEYS;"); P("  }"); }
+      modeSwitchCode();
+      P("  if (linkMode" + (sub ? " && !subMode" : "") + ") slaveKeys();");
+      P("  if (linkOut) sendMotors(" + kind + ", " + (sub ? "subMode" : "false") + ");");
+      if(servoOn) P("  if (linkMode" + (sub ? " && !subMode" : "") + ") sendServos();");
+      P("  // ---- 燈號 ----");
       var first = true, br = function(c, s){ P("  " + (first ? "" : "else ") + (c ? "if (" + c + ") " : "") + s); first = false; };
       if(sub) br("subMode", "setSteadyColor(" + kind + ");  // 副模式：恆亮");
       if(key) br("linkMode && ((millis() / 500) % 2)", "statusLed.setColor(160, 160, 160);  // 連動中：模式色和白色交替");
       br("", base);
-    } else if(key || !drive){
-      P("  if (src == 1) statusLed.setColor(0, 60, 80);  // 聽主板中：青藍");
-      P("  else " + base);
-    } else P("  " + base);
-    P("  statusLed.show();");
-    P("");
+      P("  statusLed.show();"); P("");
+    } else {
+      P("  bool linkOk = linkRx.update();");
+      if(own){
+        P("  if (!linkOk) {  // 收不到主板才讀自己的手把");
+        P("    static unsigned long failAt = 0;");
+        P("    if (ps2rx->read_gamepad(false, 0)) {");
+        P("      if (psFailCount > 0 && millis() - failAt > 500) waitNeutral = true;");
+        P("      psFailCount = 0;");
+        P("    } else if (psFailCount < 100) { if (psFailCount++ == 0) failAt = millis(); }");
+        P("  }");
+        P("  byte src = linkOk ? 1 : linkRx.oldMaster() ? 0 : (psFailCount < 1 ? 2 : 0);");
+      } else P("  byte src = linkOk ? 1 : 0;");
+      P("  if (src != lastState) {  // 換人控制：先煞車，放開過才會再動");
+      P("    brakeAll();");
+      P("    linkRx.waitStop = 0x0F;");
+      if(own) P("    waitNeutral = true;");
+      if(carSet) P("    if (settingsMode) { settingsMode = false; loadCarNo(); }");
+      P("    lastState = src;"); P("  }");
+      P("  static unsigned long ledAt = 0;");
+      P("  bool ledNow = millis() - ledAt >= 50;  // 燈不要太常更新，才不會干擾收訊號");
+      P("  if (ledNow) ledAt = millis();");
+      P("  if (src == 0) {");
+      P("    if (linkRx.oldMaster()) { if ((millis() / 120) % 2) statusLed.setColor(120, 0, 160); else statusLed.setColor(140, 140, 140); }  // 主板是舊版");
+      P("    else setLostColor();");
+      P("    if (ledNow) statusLed.show();"); P("    return;"); P("  }");
+      P("  if (src == 1) {"); P("    runCommands();");
+      P("    if (linkRx.head & 0x40) setBreathColor((linkRx.head >> 4) & 3);  // 副模式：跟主板同色呼吸");
+      P("    else setNumberColor(carNo);  // 連動：板號顏色");
+      P("    if (ledNow) statusLed.show();"); P("    delay(10);"); P("    return;"); P("  }");
+      if(own){
+        P("  " + readOwn);
+        P("  if (waitNeutral && pad.neutral()) waitNeutral = false;");
+        P("  if (waitNeutral) {"); P("    brakeAll();"); P("    " + base); P("    statusLed.show();"); P("    delay(50);"); P("    return;"); P("  }");
+        if(carSet) P("  if (handleSettings(true)) { " + (selMode ? "tapDownAt = 1; " : "") + "showSettings(); return; }");
+        modeSwitchCode();
+        P("  // ---- 燈號 ----"); P("  " + base); P("  statusLed.show();"); P("");
+      }
+    }
   }
 
   // 舊版資料格式是單一 target（字串），新版改成 targets（陣列），讓一顆按鍵/搖桿軸能同時連動多個裝置。
@@ -1259,6 +1443,14 @@
       if(!parsed.practiceMode) parsed.practiceMode = base.practiceMode;
       if(!parsed.breathe) parsed.breathe = base.breathe;
       parsed.dual = fixDual(parsed.dual);
+      (function(){  // 舊版「8 顆馬達」範本把副模式按鍵寫進平常的按鍵，這裡分開：平常回到一般版
+        var d = parsed.dual, b = parsed.buttons, hit = function(k, id){ var c = b[k]; return c && c.type === "motor" && c.targets.length === 1 && c.targets[0].id === id; };
+        if(!d.enabled || !d.selMode || !d.sub || d.mainMap || !hit("PSB_L1","M3") || !hit("PSB_L2","M3") || !hit("PSB_PAD_UP","M4") || !hit("PSB_PAD_DOWN","M4")) return;
+        var row = function(f, k){ return { f:f, b:k, s:b[f].targets[0].speed }; };
+        d.mainMap = { M1:{f:"none",b:"none",s:255}, M2:{f:"none",b:"none",s:255}, M3:row("PSB_L1","PSB_L2"), M4:row("PSB_PAD_UP","PSB_PAD_DOWN") };
+        ["driveMode","tankDrive","rcDrive","modeSwitch","motors"].forEach(function(k){ parsed[k] = base[k]; });
+        ["PSB_L1","PSB_L2","PSB_R1","PSB_R2","PSB_PAD_UP","PSB_PAD_DOWN"].forEach(function(k){ b[k] = base.buttons[k]; });
+      })();
       return parsed;
     }catch(e){ return defaultState(); }
   }
@@ -1398,12 +1590,10 @@
     byId("dlKey").checked = dl.trigger === "key";
     byId("dlPad").checked = !!dl.slavePad;
     byId("dlSub").checked = !!dl.sub;
+    byId("dlPadC").checked = !!dl.padCustom; byId("dlPadCRow").style.display = dl.slavePad ? "" : "none";
+    byId("dlServo").checked = !!dl.servo; byId("dlNo").value = String(dl.slaveNo);
     byId("dlCar").checked = !!dl.carSet;
     byId("dlSel").checked = !!dl.selMode;
-    if(dl.enabled && dl.selMode){
-      byId("msEnable").checked = true;
-      ["msEnable","msMixKey","msTankKey"].forEach(function(i){ byId(i).disabled = true; });
-    } else ["msEnable","msMixKey","msTankKey"].forEach(function(i){ byId(i).disabled = false; });
     byId("dlPreOne").classList.toggle("on", dl.trigger !== "key" && !dl.slavePad);
     byId("dlPreTwo").classList.toggle("on", dl.trigger === "key" && dl.slavePad);
     var locks = BUTTONS.filter(function(b){ return lockReason(b.key); }).map(function(b){ return b.label + "＝" + lockReason(b.key); });
@@ -1445,12 +1635,11 @@
     var d = stateMain.dual, m = stateMain, mo = function(id, dir){ return {type:"motor", targets:[{id:id, dir:dir, speed:255}]}; };
     d.sub = true; d.selMode = true;
     d.subMap = { M1:{f:"PSB_PAD_LEFT",b:"PSB_PAD_RIGHT",s:255}, M2:{f:"PSB_SQUARE",b:"PSB_CIRCLE",s:255}, M3:{f:"PSB_R1",b:"PSB_R2",s:255}, M4:{f:"PSB_TRIANGLE",b:"PSB_CROSS",s:255} };
-    m.driveMode = "tank"; m.tankDrive = { leftMotorId:"M1", rightMotorId:"M2" }; m.rcDrive = { leftMotorId:"M1", rightMotorId:"M2" };
-    m.modeSwitch.enabled = false; fixNames(m);
-    m.buttons.PSB_L1 = mo("M3","FORWARD"); m.buttons.PSB_L2 = mo("M3","BACKWARD");
-    m.buttons.PSB_PAD_UP = mo("M4","FORWARD"); m.buttons.PSB_PAD_DOWN = mo("M4","BACKWARD");
-    m.buttons.PSB_R1 = {type:"none"}; m.buttons.PSB_R2 = {type:"none"};
-    m.motors.forEach(function(x){ x.note = {M1:"左搖桿", M2:"右搖桿", M3:"L1/L2 按鍵控制", M4:"方向鍵上/下控制"}[x.id]; });
+    d.mainMap = { M1:{f:"none",b:"none",s:255}, M2:{f:"none",b:"none",s:255}, M3:{f:"PSB_L1",b:"PSB_L2",s:255}, M4:{f:"PSB_PAD_UP",b:"PSB_PAD_DOWN",s:255} };
+    var g = defaultState(), old = slaveLinkState();
+    ["driveMode","tankDrive","rcDrive","modeSwitch","buttons","axes","motors"].forEach(function(k){ m[k] = g[k]; });  // 平常＝一般版，和副車一樣
+    stateSlave = Object.assign(defaultState(), { board:old.board, practiceMode:old.practiceMode });
+    if(profile === "slave") state = stateSlave;
     selected = null;
     onStateChanged(true);
   }
@@ -1467,40 +1656,47 @@
   function driveSide(st, id){ var d = driveOf(st); return !d ? "" : (d.leftMotorId === id ? "左" : (d.rightMotorId === id ? "右" : "")); }
   function subKeyMap(){ var m = {}; if(stateMain.dual.sub) subRows().forEach(function(r){ if(r.f) m[r.f] = r.id + " 正轉"; if(r.b) m[r.b] = r.id + " 反轉"; }); return m; }
   function motorKeys(role, id){  // 這顆馬達現在由誰控制
-    var out = { f:[], b:[], fs:255, bs:255, side:"", axis:[], lv:[], tank:false };
+    var out = { f:[], b:[], fs:255, bs:255, side:"", axis:[], lv:[], tap:false, tank:false };
     if(role === "slave" && mapSub()){
       var ok = function(k){ return k && k !== "none" && !subLock(k); }, r = stateMain.dual.subMap[id];
-      if(ok(r.f)) out.f.push(r.f); if(ok(r.b)) out.b.push(r.b); out.fs = out.bs = r.s; return out;
+      if(ok(r.f)) out.f.push(r.f); if(ok(r.b)) out.b.push(r.b); out.fs = out.bs = r.s; out.tap = !!r.t; return out;
+    }
+    if(role !== "slave" && mapSub() && stateMain.dual.mainMap && !driveSide(stateMain, id)){
+      var q = mainRow(id); if(q){ if(q.f) out.f.push(q.f); if(q.b) out.b.push(q.b); out.fs = out.bs = q.s; out.tap = q.t; } return out;
     }
     var st = mapState(role), mask = role !== "slave" && mapSub() ? subKeyMap() : {};
     out.side = driveSide(st, id); out.tank = st.driveMode === "tank";
     BTN_KEYS.forEach(function(k){
       var c = st.buttons[k]; if(!c || mask[k] || (dualOn() && lockReason(k))) return;
       if(c.type === "level" && c.targets.some(function(t){ return t.id === id; })) out.lv.push(k);
-      if(c.type !== "motor") return;
+      if(c.type !== "motor" && c.type !== "toggle") return;
+      if(c.type === "toggle" && c.targets.some(function(t){ return t.id === id; })) out.tap = true;
       c.targets.forEach(function(t){ if(t.id !== id) return; if(t.dir === "FORWARD"){ out.f.push(k); out.fs = t.speed; } else if(t.dir === "BACKWARD"){ out.b.push(k); out.bs = t.speed; } });
     });
     AXIS_KEYS.forEach(function(k){ var c = st.axes[k]; if(c && c.type === "motor") c.targets.forEach(function(t){ if(t.id === id) out.axis.push(k); }); });
     return out;
   }
   function modeKeyUse(role, k){  // ↑ ↓ 正在切換駕駛模式時不能拿來控制馬達
-    if(role === "slave" && mapSub()) return false;
-    var st = mapState(role); if(!driveOf(st) || !st.modeSwitch || !st.modeSwitch.enabled || (dualOn() && stateMain.dual.selMode)) return false;
+    if(mapSub()) return false;
+    var st = mapState(role); if(!driveOf(st) || !st.modeSwitch || !st.modeSwitch.enabled) return false;
     return k === st.modeSwitch.mixKey || k === st.modeSwitch.tankKey;
   }
   function keyUse(role, k){  // 選單上標出這個鍵現在做什麼
     var st = mapState(role), c, txt = [];
-    if(role === "slave" && mapSub()){ var m = subKeyMap(); return m[k] ? "副板 " + m[k] : ""; }
-    if(role !== "slave" && mapSub() && subKeyMap()[k]) return "副板 " + subKeyMap()[k];
+    if(mapSub()){
+      if(subKeyMap()[k]) return "副板 " + subKeyMap()[k];
+      stateMain.motors.forEach(function(m){ var q = motorKeys("master", m.id); if(q.f.indexOf(k) >= 0) txt.push("主板 " + m.id + " 正轉"); if(q.b.indexOf(k) >= 0) txt.push("主板 " + m.id + " 反轉"); });
+      return txt.join("、");
+    }
     c = st.buttons[k];
-    if(c && c.type === "motor") c.targets.forEach(function(t){ txt.push(t.id + (t.dir === "FORWARD" ? " 正轉" : t.dir === "BACKWARD" ? " 反轉" : "")); });
+    if(c && (c.type === "motor" || c.type === "toggle")) c.targets.forEach(function(t){ txt.push(t.id + (t.dir === "FORWARD" ? " 正轉" : t.dir === "BACKWARD" ? " 反轉" : "")); });
     if(c && c.type === "servo") txt.push("伺服機");
     if(c && c.type === "level") c.targets.forEach(function(t){ txt.push(t.id + " 等級鎖定"); });
     return txt.join("、");
   }
   function mapOptions(role, cur, other){
     return '<option value="none">不使用</option>' + BUTTONS.map(function(b){
-      var k = b.key, lock = dualOn() ? (role === "slave" && mapSub() ? subLock(k) : lockReason(k)) : "";
+      var k = b.key, lock = dualOn() ? (mapSub() ? subLock(k) : lockReason(k)) : "";
       if(!lock && modeKeyUse(role, k)) lock = "切換戰車／遙控車";
       var use = k === cur ? "" : keyUse(role, k);
       return '<option value="' + k + '"' + (k === cur ? " selected" : "") + (lock ? " disabled" : "") + '>' + b.label + (lock ? "（🔒 " + lock + "）" : use ? "（現在：" + use + "）" : "") + '</option>';
@@ -1508,26 +1704,30 @@
   }
   function noteFor(st, id){  // 程式裡的馬達註解跟著按鍵更新
     var f = [], b = [];
-    BTN_KEYS.forEach(function(k){ var c = st.buttons[k]; if(c && c.type === "motor") c.targets.forEach(function(t){ if(t.id === id) (t.dir === "FORWARD" ? f : b).push(capText(k)); }); });
+    BTN_KEYS.forEach(function(k){ var c = st.buttons[k]; if(c && (c.type === "motor" || c.type === "toggle")) c.targets.forEach(function(t){ if(t.id === id) (t.dir === "FORWARD" ? f : b).push(capText(k)); }); });
     st.motors.forEach(function(m){ if(m.id === id && !driveSide(st, id)) m.note = f.concat(b).length ? f.concat(b).join("/") + " 按鍵控制" : ""; });
+  }
+  function needMainMap(){  // 第一次改主板的副模式按鍵：先照目前的樣子複製一份
+    var d = stateMain.dual; if(d.mainMap) return d.mainMap;
+    var mm = {}; stateMain.motors.forEach(function(m){ var q = motorKeys("master", m.id); mm[m.id] = q.side ? {f:"none", b:"none", s:255} : { f:q.f[0] || "none", b:q.b[0] || "none", s:q.fs, t:q.tap }; });
+    return (d.mainMap = mm);
   }
   function mapSetKey(role, id, dir, key){
     var said = key === "none" ? "" : keyUse(role, key), D = dir === "f" ? "FORWARD" : "BACKWARD";
-    if(role === "slave" && mapSub()){
-      var sm = stateMain.dual.subMap;
-      if(key !== "none") Object.keys(sm).forEach(function(m){ ["f","b"].forEach(function(x){ if(sm[m][x] === key) sm[m][x] = "none"; }); });
-      sm[id][dir] = key;
+    if(mapSub()){
+      var sm = stateMain.dual.subMap, mm = needMainMap();
+      if(key !== "none") [sm, mm].forEach(function(o){ Object.keys(o).forEach(function(m){ ["f","b"].forEach(function(x){ if(o[m][x] === key) o[m][x] = "none"; }); }); });
+      (role === "slave" ? sm : mm)[id][dir] = key;
     } else {
-      var st = mapState(role), sp = motorKeys(role, id)[dir === "f" ? "fs" : "bs"], hit = {};
+      var st = mapState(role), now = motorKeys(role, id), sp = now[dir === "f" ? "fs" : "bs"], hit = {};
       hit[id] = 1;
       BTN_KEYS.forEach(function(k){
-        var c = st.buttons[k]; if(!c || c.type !== "motor") return;
+        var c = st.buttons[k]; if(!c || (c.type !== "motor" && c.type !== "toggle")) return;
         c.targets = c.targets.filter(function(t){ if(k === key) hit[t.id] = 1; return k !== key && !(t.id === id && t.dir === D); });
         if(!c.targets.length) st.buttons[k] = {type:"none"};
       });
       if(key !== "none"){
-        st.buttons[key] = {type:"motor", targets:[{id:id, dir:D, speed:sp}]};
-        if(role !== "slave" && mapSub()){ var s2 = stateMain.dual.subMap; Object.keys(s2).forEach(function(m){ ["f","b"].forEach(function(x){ if(s2[m][x] === key) s2[m][x] = "none"; }); }); }
+        st.buttons[key] = {type:now.tap ? "toggle" : "motor", targets:[{id:id, dir:D, speed:sp}]};
       }
       Object.keys(hit).forEach(function(m){ noteFor(st, m); });
     }
@@ -1536,8 +1736,20 @@
   }
   function mapSetSpeed(role, id, dir, v){
     v = clamp(v, 0, 255);
-    if(role === "slave" && mapSub()) stateMain.dual.subMap[id].s = v;
-    else { var st = mapState(role), D = dir === "f" ? "FORWARD" : "BACKWARD"; BTN_KEYS.forEach(function(k){ var c = st.buttons[k]; if(c && c.type === "motor") c.targets.forEach(function(t){ if(t.id === id && t.dir === D) t.speed = v; }); }); }
+    if(mapSub()) (role === "slave" ? stateMain.dual.subMap : needMainMap())[id].s = v;
+    else { var st = mapState(role), D = dir === "f" ? "FORWARD" : "BACKWARD"; BTN_KEYS.forEach(function(k){ var c = st.buttons[k]; if(c && (c.type === "motor" || c.type === "toggle")) c.targets.forEach(function(t){ if(t.id === id && t.dir === D) t.speed = v; }); }); }
+    onStateChanged(true);
+  }
+  function mapSetTap(role, id, on){  // 按住才轉 ←→ 按一下轉、再按停
+    if(mapSub()) (role === "slave" ? stateMain.dual.subMap : needMainMap())[id].t = on;
+    else {
+      var st = mapState(role);
+      BTN_KEYS.forEach(function(k){
+        var c = st.buttons[k]; if(!c || c.type !== (on ? "motor" : "toggle")) return;
+        var mine = c.targets.filter(function(t){ return t.id === id; }); if(!mine.length) return;
+        st.buttons[k] = {type:on ? "toggle" : "motor", targets:mine};
+      });
+    }
     onStateChanged(true);
   }
   function motorCell(role, id, right){
@@ -1546,8 +1758,8 @@
       caps = m.tank ? '<span class="stick-cap">' + m.side + '搖桿 ↕</span>' : '<span class="stick-cap">雙搖桿</span><small>' + m.side + '輪</small>';
       say = m.tank ? m.side + "搖桿控制" : "遙控車模式的" + m.side + "輪";
     } else {
-      caps = (m.f.length && !m.b.length ? '<small>正</small>' : !m.f.length && m.b.length ? '<small>反</small>' : "") + m.f.concat(m.b).map(capHtml).join("") + (m.lv.length ? '<small>按一下</small>' + m.lv.map(capHtml).join("") : "") || (m.axis.length ? '<span class="stick-cap">搖桿</span>' : '<span class="none">未設定</span>');
-      say = (m.f.length ? "正轉 " + m.f.map(capText).join("、") : "正轉未設定") + "，" + (m.b.length ? "反轉 " + m.b.map(capText).join("、") : "反轉未設定") + (m.lv.length ? "，按一下切換 " + m.lv.map(capText).join("、") : "");
+      caps = (m.f.length && !m.b.length ? '<small>正</small>' : !m.f.length && m.b.length ? '<small>反</small>' : "") + (m.tap && m.f.concat(m.b).length ? '<small>按一下</small>' : "") + m.f.concat(m.b).map(capHtml).join("") + (m.lv.length ? '<small>按一下</small>' + m.lv.map(capHtml).join("") : "") || (m.axis.length ? '<span class="stick-cap">搖桿</span>' : '<span class="none">未設定</span>');
+      say = (m.f.length ? "正轉 " + m.f.map(capText).join("、") : "正轉未設定") + "，" + (m.b.length ? "反轉 " + m.b.map(capText).join("、") : "反轉未設定") + (m.tap ? "，按一下轉再按停" : "") + (m.lv.length ? "，按一下切換 " + m.lv.map(capText).join("、") : "");
     }
     var on = mapSel && mapSel.role === role && mapSel.id === id;
     var lit = selected && selected.kind === "btn" && m.f.concat(m.b).indexOf(selected.key) >= 0;
@@ -1561,29 +1773,42 @@
     byId("mapOne").classList.toggle("on", !on); byId("mapTwo").classList.toggle("on", on);
     byId("mapOne").setAttribute("aria-pressed", !on); byId("mapTwo").setAttribute("aria-pressed", on);
     byId("mapEight").style.display = on ? "" : "none";
+    byId("mapDl").style.display = on ? "" : "none";
     byId("mapViews").style.display = on && d.sub ? "" : "none";
     byId("mapVSub").classList.toggle("on", mapView === "sub"); byId("mapVNormal").classList.toggle("on", mapView !== "sub");
     if(!on && mapSel && mapSel.role === "slave") mapSel = null;
+    renderFlash();
     box.className = on ? "two" : "";
     box.innerHTML = boardHtml("master", on ? "主板" : "板子", on ? "主車" : "") +
       (on ? '<div class="mlink"><span>D' + d.tx + ' → D' + d.rx + '</span><span>G — G</span></div>' + boardHtml("slave", "副板", "副車") : "");
     byId("mapHint").textContent = !on ? "" : mapSub() ? "主板手把按住 START、嗶三聲之後，8 顆馬達這樣控制。" :
-      (d.slavePad ? "副板用自己的手把時這樣控制" : "副板這樣控制") + (d.trigger === "key" ? "；主板按 ← 連動時，主板手把也照這張圖同時控制兩片。" : "；開機就連動，主板手把照這張圖同時控制兩片。");
+      (d.trigger === "key" ? "主板按 ← 連動時" : "開機就連動") + "，主板手把照這張圖同時控制兩片。" + (d.slavePad ? (d.padCustom ? "副板自己的手把也用這裡的按鍵。" : "副板自己的手把固定用一般版按鍵。") : "");
+    renderFlash();
     renderMapEdit();
+  }
+  // 副板程式跟上次下載的比對，告訴使用者要不要重燒
+  function flashedSlave(){ try{ return localStorage.getItem(STORAGE_KEY + "-flashed"); }catch(e){ return null; } }
+  function markFlashed(){ if(currentRole() !== "slave") return; try{ localStorage.setItem(STORAGE_KEY + "-flashed", genSketch()); }catch(e){} renderFlash(); }
+  function renderFlash(){
+    var el = byId("mapFlash"); if(!dualOn()){ el.style.display = "none"; return; }
+    el.style.display = "";
+    var old = flashedSlave(), same = old !== null && old === genRole("slave");
+    el.className = "flash " + (same ? "ok" : "need");
+    el.innerHTML = same ? "✅ <b>副板不用重燒。</b>改按鍵只要下載、上傳主板。" : old === null ? "① 第一次：<b>副板固定程式要先下載、上傳一次</b>。之後改按鍵只更新主板。" : "⚠️ <b>副板程式有變</b>（改到腳位、板子版本、板號或副板自己的手把），副板也要重新下載、上傳。";
   }
   function renderMapEdit(){
     var e = byId("mapEdit"), keep = document.activeElement && e.contains(document.activeElement) ? document.activeElement.id : "";
     if(!mapSel){ e.innerHTML = '<p class="note" style="margin:0;">👆 點一顆馬達，就能改它的按鍵。</p>'; return; }
-    var r = mapSel.role, id = mapSel.id, m = motorKeys(r, id), sub = r === "slave" && mapSub(), nm = (r === "slave" ? "副板 " : dualOn() ? "主板 " : "") + id, h = '<h3>' + nm + '</h3>';
+    var r = mapSel.role, id = mapSel.id, m = motorKeys(r, id), sub = mapSub(), nm = (r === "slave" ? "副板 " : dualOn() ? "主板 " : "") + id, h = '<h3>' + nm + '</h3>';
     if(m.side){
       h += '<p class="note">這顆是行駛用的' + m.side + '輪，由搖桿控制。車子左右顛倒時，按下面的按鈕對調，不用改線。</p><button type="button" class="btn" id="mapSwap">⇄ 左右輪對調</button>';
     } else {
       var f = m.f[0] || "none", b = m.b[0] || "none";
-      h += '<div class="mform"><label>正轉<select id="mapF">' + mapOptions(r, f) + '</select></label><label>反轉<select id="mapB">' + mapOptions(r, b) + '</select></label>' +
+      h += '<div class="mform"><label>按法<select id="mapT"' + (m.f.length || m.b.length || sub ? "" : " disabled") + '><option value="0">按住才轉，放開停</option><option value="1"' + (m.tap ? " selected" : "") + '>按一下轉，再按一下停</option></select></label><label>正轉<select id="mapF">' + mapOptions(r, f) + '</select></label><label>反轉<select id="mapB">' + mapOptions(r, b) + '</select></label>' +
         (sub ? '<label>速度（0–255）<input id="mapS" type="number" min="0" max="255" value="' + m.fs + '"></label>'
              : '<label>正轉速度<input id="mapSF" type="number" min="0" max="255" value="' + m.fs + '"' + (m.f.length ? "" : " disabled") + '></label><label>反轉速度<input id="mapSB" type="number" min="0" max="255" value="' + m.bs + '"' + (m.b.length ? "" : " disabled") + '></label>') + '</div>';
-      h += '<p class="note" style="margin:8px 0 0;">一個鍵在這裡只控制一顆馬達；選到別顆正在用的鍵，會自動移過來。' + (r !== "slave" && dualOn() && stateMain.dual.sub ? "主板的按鍵，平常和副模式都一樣。" : "") + (m.lv.length ? "「按一下」的鍵是等級鎖定（按一下就維持，放開不會停），請點下面手把圖上的鍵修改。" : "") + (m.axis.length ? "這顆馬達另外還有搖桿軸在控制，請到手把圖修改。" : "") + '</p>';
-      if(BTN_KEYS.some(function(k){ return modeKeyUse(r, k); })) h += '<p class="note" style="margin:4px 0 0;">↑ ↓ 正在用來切換戰車／遙控車。' + (dualOn() ? "到「進階：雙板連線」勾「短按 SELECT 切換」，就能空出來。" : "") + '</p>';
+      h += '<p class="note" style="margin:8px 0 0;">一個鍵在這裡只控制一顆馬達；選到別顆正在用的鍵，會自動移過來。' + (dualOn() && stateMain.dual.sub ? (sub ? "這裡只改按住 START 之後的按鍵，平常的不受影響。" : "這裡改的是平常的按鍵，按住 START 之後的不受影響。") : "") + (m.lv.length ? "「按一下」的鍵是等級鎖定（按一下就維持，放開不會停），請點下面手把圖上的鍵修改。" : "") + (m.axis.length ? "這顆馬達另外還有搖桿軸在控制，請到手把圖修改。" : "") + '</p>';
+      if(BTN_KEYS.some(function(k){ return modeKeyUse(r, k); })) h += '<p class="note" style="margin:4px 0 0;">↑ ↓ 正在用來切換戰車／遙控車。' + (dualOn() ? "想用 ↑↓ 控制馬達，建議設在「按住 START 後」。" : "") + '</p>';
     }
     e.innerHTML = h;
     if(keep && byId(keep)) byId(keep).focus();
@@ -1600,6 +1825,9 @@
       stateMain.dual.enabled = true; byId("dualBox").open = true;
       if(fresh) dualPreset(true); else onStateChanged(true);
     });
+    ["M","S"].forEach(function(x){ byId("mapDl" + x).addEventListener("click", function(){
+      var back = profile; setProfile(x === "M" ? "master" : "slave"); byId("btnDownload").click(); setProfile(back);
+    }); });
     byId("mapEight").addEventListener("click", function(){ mapView = "sub"; eightPreset(); toast("已套用 8 顆馬達分開控制"); });
     byId("mapVSub").addEventListener("click", function(){ mapView = "sub"; renderMap(); });
     byId("mapVNormal").addEventListener("click", function(){ mapView = "normal"; renderMap(); });
@@ -1611,6 +1839,7 @@
     byId("mapEdit").addEventListener("change", function(e){
       var i = e.target.id, v = e.target.value; if(!mapSel) return;
       if(i === "mapF") mapSetKey(mapSel.role, mapSel.id, "f", v);
+      else if(i === "mapT") mapSetTap(mapSel.role, mapSel.id, v === "1");
       else if(i === "mapB") mapSetKey(mapSel.role, mapSel.id, "b", v);
       else if(i === "mapS" || i === "mapSF") mapSetSpeed(mapSel.role, mapSel.id, "f", v);
       else if(i === "mapSB") mapSetSpeed(mapSel.role, mapSel.id, "b", v);
@@ -1713,6 +1942,9 @@
     byId("dlPreEight").addEventListener("click", eightPreset);
     byId("dlKey").addEventListener("change", function(e){ stateMain.dual.trigger = e.target.checked ? "key" : "always"; onStateChanged(true); });
     byId("dlPad").addEventListener("change", function(e){ stateMain.dual.slavePad = e.target.checked; onStateChanged(true); });
+    byId("dlPadC").addEventListener("change", function(e){ stateMain.dual.padCustom = e.target.checked; onStateChanged(true); });
+    byId("dlServo").addEventListener("change", function(e){ stateMain.dual.servo = e.target.checked; onStateChanged(true); });
+    byId("dlNo").addEventListener("change", function(e){ stateMain.dual.slaveNo = Number(e.target.value); onStateChanged(true); });
     byId("dlSub").addEventListener("change", function(e){ stateMain.dual.sub = e.target.checked; onStateChanged(true); });
     byId("dlCar").addEventListener("change", function(e){ stateMain.dual.carSet = e.target.checked; onStateChanged(true); });
     byId("dlSel").addEventListener("change", function(e){ stateMain.dual.selMode = e.target.checked; onStateChanged(true); });
@@ -1859,6 +2091,7 @@
       '<button data-v="motor" class="' + (type==="motor"?"on":"") + '">直流馬達</button>' +
       '<button data-v="servo" class="' + (type==="servo"?"on":"") + '">伺服馬達</button>' +
       '<button data-v="level" class="' + (type==="level"?"on":"") + '">等級鎖定</button>' +
+      '<button data-v="toggle" class="' + (type==="toggle"?"on":"") + '">按一下轉／停</button>' +
       '</div></div>';
 
     if(type === "motor"){
@@ -1883,7 +2116,7 @@
       }).join("") + '</div>';
       html += '<button type="button" class="btn ghost small" data-add="1">+ 新增一個同時連動的伺服馬達</button>';
       html += '<p style="font-size:.78rem; color:var(--ink-faint); margin:0;">放開按鍵時會回到每顆伺服馬達設定的「待機角度」（在硬體對照表可調整）。</p>';
-    } else if(type === "level"){
+    } else if(type === "level" || type === "toggle"){
       html += '<div class="target-list">' + cfg.targets.map(function(t, idx){
         var body = '<div class="field"><label>目標馬達</label><select data-f="id" data-idx="' + idx + '">' + motorOptions(t.id) + '</select></div>';
         body += '<div class="two-col">';
@@ -1896,6 +2129,7 @@
         return targetCardShell(idx, cfg.targets.length, body);
       }).join("") + '</div>';
       html += '<button type="button" class="btn ghost small" data-add="1">+ 新增一個同時連動的馬達</button>';
+      if(type === "toggle") html += '<p class="note" style="margin:0;">按一下開始轉，<strong>再按一下停</strong>。手把斷訊會自動停，恢復後要再按才會轉。</p>'; else
       html += '<p style="font-size:.78rem; color:var(--ink-faint); margin:0;">按下這顆鍵會立刻把上面這些馬達設成這個狀態，<strong>放開不會自動回復</strong>，會一直維持到有其他按鍵（例如另一個等級鍵，或設定「關」的那顆）再次改變它們為止，適合「分等級」這種用法（例如掃地機分低/中/高速）。注意：同一顆馬達不能同時被「直流馬達」（按住式）設定占用，不然那邊每一幀自動執行的放開動作會蓋掉這裡的等級設定。</p>';
     }
     box.innerHTML = html;
@@ -1906,18 +2140,19 @@
         if(v === "none") state.buttons[key] = {type:"none"};
         else if(v === "motor") state.buttons[key] = {type:"motor", targets:[{id:(state.motors[0]||{}).id, dir:"FORWARD", speed:255}]};
         else if(v === "servo") state.buttons[key] = {type:"servo", targets:[{id:(state.servos[0]||{}).id, angle:90}]};
+        else if(v === "toggle") state.buttons[key] = {type:"toggle", targets:[{id:(state.motors[0]||{}).id, dir:"FORWARD", speed:255}]};
         else if(v === "level") state.buttons[key] = {type:"level", targets:[{id:(state.motors[0]||{}).id, dir:"FORWARD", speed:255}]};
         onStateChanged(true);
       });
     });
 
-    if(type === "motor" || type === "servo" || type === "level"){
+    if(type === "motor" || type === "servo" || type === "level" || type === "toggle"){
       wireTargetCards(box, cfg.targets, function(){
-        var pool = (type === "motor" || type === "level") ? state.motors : state.servos.slice(0, servoLimit());
+        var pool = (type !== "servo") ? state.motors : state.servos.slice(0, servoLimit());
         var used = cfg.targets.map(function(t){ return t.id; });
         var next = pool.filter(function(d){ return used.indexOf(d.id) === -1; })[0] || pool[0];
         if(!next) return;
-        if(type === "motor" || type === "level") cfg.targets.push({id:next.id, dir:"FORWARD", speed:255});
+        if(type !== "servo") cfg.targets.push({id:next.id, dir:"FORWARD", speed:255});
         else cfg.targets.push({id:next.id, angle:90});
       });
     }
@@ -1997,135 +2232,11 @@
   function motorById(id){ return state.motors.filter(function(m){return m.id===id;})[0]; }
   function servoById(id){ return state.servos.filter(function(s){return s.id===id;})[0]; }
 
-  function genSketch(){
-    var L = [];
-    var push = function(s){ L.push(s); };
-
-    var practiceCfg = (state.practiceMode && state.practiceMode.enabled) ? state.practiceMode : null;
-    var practiceCap = practiceCfg ? Math.round(255 * (practiceCfg.percent || 60) / 100) : 255;
+  // ---- 按鍵／搖桿 → 馬達、伺服（單板、主板、副板共用）----
+  function genBody(push, withServo){
     var driveModeActive = state.driveMode === "rc" || state.driveMode === "tank";
-    var useModeSwitch = !!(driveModeActive && ((state.modeSwitch && state.modeSwitch.enabled) || (role !== "single" && stateMain.dual.selMode)));
-    var breatheOn = !!(driveModeActive && state.breathe && state.breathe.enabled);
-    var breatheCar = breatheOn ? Math.min(4, Math.max(1, Number(state.breathe.car) || 1)) : 1;
-    var breathePeriods = [4000, 2700, 1800, 1200];
-    var role = currentRole();
-    var isMaster = role === "master", isSlave = role === "slave";
-
-    [ "/*",
-      " * ------------------------------------------------------------",
-      " * 原作者：何政學　新北市立中正國民中學 科技中心",
-      " * 出處：https://zhengxuetech.github.io/powertech/",
-      " * 授權：CC BY-NC-SA 4.0（姓名標示—非商業性—相同方式分享）",
-      " * ------------------------------------------------------------",
-      " */" ].forEach(push);
-    var limit = servoLimit();
-    var activeServos = state.servos.slice(0, limit);
-    if(role !== "single"){
-      genDualHead(push, {
-        master: isMaster, drive: driveModeActive, modeSwitch: useModeSwitch,
-        practiceNote: practiceCfg ? "// 練習模式已啟用：所有馬達最高速度限制為 " + (practiceCfg.percent || 60) + "%（上限 " + practiceCap + "）" : "",
-        devices: function(){
-          activeServos.forEach(function(s){ push("int " + s.name + "_IDLE = " + s.idle + ";"); });
-          push("");
-          state.motors.forEach(function(m){ push("Emakefun_DCMotor *" + m.name + " = mMotorDriver.getMotor(M" + m.slot + ");" + (m.note ? "  // " + m.note : "")); });
-          push("");
-          activeServos.forEach(function(s){ push("Emakefun_Servo *" + s.name + " = mMotorDriver.getServo(" + s.slot + ");" + (s.note ? "  // " + s.note : "")); });
-          push("");
-        },
-        servoIdle: function(){ activeServos.forEach(function(s){ push("  " + s.name + "->writeServo(" + s.name + "_IDLE);"); }); }
-      });
-    } else {
-    push('#include "Emakefun_MotorDriver.h"');
-    if(driveModeActive){ push('#include "RGBLed.h"'); }
-    if(useModeSwitch){ push('#include "Buzzer.h"'); }
-    push("// 由 PS2 控制配置台自動產生 — 可直接貼上 Arduino IDE 取代原本的 .ino 內容");
-    if(practiceCfg){ push("// 練習模式已啟用：所有馬達最高速度限制為 " + (practiceCfg.percent || 60) + "%（上限 " + practiceCap + "）"); }
-    push("");
-    push("Emakefun_MotorDriver mMotorDriver = Emakefun_MotorDriver(" + state.board.addr + ", MOTOR_DRIVER_BOARD_V" + state.board.version + ");");
-    push("PS2X *ps2x;");
-    push("int psFailCount = 0;  // 連續讀取失敗次數（手把斷線/太遠/沒電偵測用）");
-    if(useModeSwitch){ push("bool tankMode = " + (state.driveMode === "tank" ? "true" : "false") + ";  // 方向鍵切換：false=遙控車模式, true=戰車模式"); }
-    if(driveModeActive){ push("RGBLed statusLed(A1, 1);  // 板載 RGB 燈（A1）：目前模式指示，綠=遙控車, 紅=戰車"); }
-    if(useModeSwitch){ push("Buzzer buzzer(A0);        // 板載蜂鳴器（A0）：切換模式時短嗶確認"); }
-    if(breatheOn){ push("const unsigned long BREATH_PERIOD = " + breathePeriods[breatheCar-1] + ";  // 呼吸燈車號 " + breatheCar + "：一輪的毫秒數，數字越小呼吸越快"); }
-    push("");
-
-    activeServos.forEach(function(s){ push("int " + s.name + "_IDLE = " + s.idle + ";"); });
-    push("");
-    state.motors.forEach(function(m){
-      push("Emakefun_DCMotor *" + m.name + " = mMotorDriver.getMotor(M" + m.slot + ");" + (m.note ? "  // " + m.note : ""));
-    });
-    push("");
-    activeServos.forEach(function(s){
-      push("Emakefun_Servo *" + s.name + " = mMotorDriver.getServo(" + s.slot + ");" + (s.note ? "  // " + s.note : ""));
-    });
-    push("");
-
-    push("void setup() {");
-    push("  Serial.begin(" + state.board.baud + ");");
-    push("  ps2x = mMotorDriver.getSensor(E_PS2X);");
-    push("  mMotorDriver.begin(50);");
-    state.motors.forEach(function(m){ push("  " + m.name + "->setSpeed(255);"); });
-    activeServos.forEach(function(s){ push("  " + s.name + "->writeServo(" + s.name + "_IDLE);"); });
-    if(driveModeActive){
-      push("  statusLed.setColor(40, 0, 40);  // 開機辨識用：不要太亮的紫燈，閃一下方便跟舊版分辨");
-      push("  statusLed.show();");
-      push("  delay(400);");
-      if(state.driveMode === "tank"){
-        push("  statusLed.setColor(255, 0, 0);  // 開機預設戰車模式=紅燈");
-      } else {
-        push("  statusLed.setColor(0, 255, 0);  // 開機預設遙控車模式=綠燈");
-      }
-      push("  statusLed.show();");
-    }
-    push("}");
-    push("");
-
-    push("void loop() {");
-    push("  static int vibrate = 0;");
-    push("  bool psOk = ps2x->read_gamepad(false, vibrate);");
-    push("  if (psOk) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
-    push("  if (psFailCount >= 1) {");
-    push("    // 手把訊號讀取失敗（函式庫內已重試 5 次；可能太遠/沒電/斷線）：馬上煞車，不使用錯誤資料，等訊號恢復再繼續");
-    state.motors.forEach(function(m){ push("    " + m.name + "->run(BRAKE);"); });
-    if(breatheOn){
-      push("    statusLed.setColor(((millis() / 120) % 2) ? 255 : 0, 0, 0);  // 斷線：急促閃紅");
-      push("    statusLed.show();");
-    }
-    push("    return;");
-    push("  }");
-    if(useModeSwitch){
-      push("  if (ps2x->ButtonPressed(" + state.modeSwitch.mixKey + ") && tankMode) {");
-      push("    tankMode = false;");
-      push("    statusLed.setColor(0, 255, 0);  // 遙控車模式=綠燈");
-      push("    statusLed.show();");
-      push("    buzzer.tone(2000, 60);");
-      push("  }");
-      push("  if (ps2x->ButtonPressed(" + state.modeSwitch.tankKey + ") && !tankMode) {");
-      push("    tankMode = true;");
-      push("    statusLed.setColor(255, 0, 0);  // 戰車模式=紅燈");
-      push("    statusLed.show();");
-      push("    buzzer.tone(1000, 60);");
-      push("  }");
-    }
-    if(breatheOn){
-      var tankExpr = useModeSwitch ? "tankMode" : (state.driveMode === "tank" ? "true" : "false");
-      push("  // 呼吸燈：戰車=深紅~粉紅，遙控車=深綠~淺綠；車號越大呼吸越快");
-      push("  {");
-      push("    int t = (int)((millis() % BREATH_PERIOD) * 200UL / BREATH_PERIOD);  // 0..199");
-      push("    if (t > 100) t = 200 - t;                                          // 三角波 0..100..0");
-      push("    if (" + tankExpr + ") {");
-      push("      statusLed.setColor(90 + t * 165 / 100, t * 70 / 100, t * 90 / 100);  // 深紅 -> 粉紅");
-      push("    } else {");
-      push("      statusLed.setColor(t * 80 / 100, 90 + t * 165 / 100, t * 60 / 100);  // 深綠 -> 淺綠");
-      push("    }");
-      push("    statusLed.show();");
-      push("  }");
-    }
-    push("");
-    }  // 單板前半段結束
-
-    // ---- 以下單板、雙板共用 ----
+    var useModeSwitch = !!(driveModeActive && ((state.modeSwitch && state.modeSwitch.enabled) || (currentRole() !== "single" && stateMain.dual.selMode)));
+    var activeServos = withServo ? state.servos.slice(0, servoLimit()) : [];
     var keys = freeKeys();
     // ---- motors ----
     state.motors.forEach(function(m){
@@ -2143,7 +2254,7 @@
         (c.targets||[]).forEach(function(t){ if(t.id === m.id) btnRules.push(Object.assign({key:k}, t)); });
       });
 
-      var axisRules = [];
+      var tapRules = toggleRules(m), axisRules = [], sr = currentRole() === "master" && state === stateMain ? mainRow(m.id) : null;
       AXIS_KEYS.forEach(function(k){
         if(state.driveMode === "rc" && (k === "PSS_LY" || k === "PSS_RX")) return;
         if(state.driveMode === "tank" && (k === "PSS_LY" || k === "PSS_RY")) return;
@@ -2152,6 +2263,22 @@
         (c.targets||[]).forEach(function(t){ if(t.id === m.id) axisRules.push(Object.assign({key:k}, t)); });
       });
 
+      if(sr){  // 副模式中這顆馬達改用另一組按鍵
+        push("  // ---- 主板 " + m.id + " " + m.name + " ----");
+        if(sr.t) push("  if (subMode) { " + m.name + "_sub = tapDir(" + m.name + "_sub, " + (sr.f || "0") + ", " + (sr.b || "0") + "); driveMotor(" + m.name + ", " + m.name + "_sub, " + capSpeed(sr.s) + "); }  // 副模式的按鍵");
+        else push("  if (subMode) driveMotor(" + m.name + ", holdDir(" + (sr.f || "0") + ", " + (sr.b || "0") + "), " + capSpeed(sr.s) + ");  // 副模式的按鍵");
+        if(!levelRules.length && !tapRules.length && !btnRules.length && !axisRules.length){ push("  else " + m.name + "->run(BRAKE);"); push(""); return; }
+        push("  else {");
+        var out = push, inner = [];
+        push = function(s){ inner.push(s); };
+        try{ motorRules(); } finally{ push = out; }
+        while(inner.length && inner[inner.length - 1] === "") inner.pop();
+        inner.forEach(function(s){ out(s ? "  " + s : s); });
+        out("  }"); out("");
+        return;
+      }
+      motorRules();
+      function motorRules(){
       if(levelRules.length > 0){
         push("  // ---- " + m.name + (m.note ? " (" + m.note + ")" : "") + "（等級鎖定：按一下設定，放開不回復）----");
         if(btnRules.length > 0 || axisRules.length > 0){
@@ -2163,6 +2290,16 @@
           if(r.dir === "FORWARD" || r.dir === "BACKWARD"){ push("    " + m.name + "->setSpeed(" + (r.speed==null?255:r.speed) + ");"); }
           push("  }");
         });
+        push("");
+        return;
+      }
+
+      if(tapRules.length > 0){
+        push("  // ---- " + m.name + (m.note ? " (" + m.note + ")" : "") + "（按一下轉，再按一下停）----");
+        if(btnRules.length > 0 || axisRules.length > 0) push("  // ⚠ 這顆馬達同時有按住式／搖桿設定，已忽略，只保留按一下轉");
+        tapRules.forEach(function(r, i){ push("  if (ps2x->ButtonPressed(" + r.key + ")) " + m.name + "_on = " + m.name + "_on == " + (i + 1) + " ? 0 : " + (i + 1) + ";"); });
+        tapRules.forEach(function(r, i){ push("  " + (i ? "else " : "") + "if (" + m.name + "_on == " + (i + 1) + ") { " + m.name + "->setSpeed(" + r.speed + "); " + m.name + "->run(" + r.dir + "); }"); });
+        push("  else " + m.name + "->run(" + (m.releaseAction || "BRAKE") + ");");
         push("");
         return;
       }
@@ -2205,6 +2342,7 @@
       push("    " + m.name + "->run(" + (m.releaseAction || "BRAKE") + ");");
       push("  }");
       push("");
+      }
     });
 
     // ---- 遙控車模式／戰車模式 ----
@@ -2365,8 +2503,158 @@
       push("");
     });
 
+  }
+
+  function capSpeed(v){ var p = stateMain.practiceMode; return p && p.enabled ? Math.min(v, Math.round(255 * (p.percent || 60) / 100)) : v; }
+  function genSketch(){ return currentRole() === "slave" ? withState(slaveProgState(), genSketchCore) : genSketchCore(); }
+  function genRole(p){  // 不切換畫面，直接產生某一片的程式
+    var keep = profile; profile = p;
+    try{ return withState(p === "slave" ? slaveLinkState() : stateMain, genSketch); } finally{ profile = keep; }
+  }
+  function genSketchCore(){
+    var L = [];
+    var push = function(s){ L.push(s); };
+
+    var practiceCfg = (state.practiceMode && state.practiceMode.enabled) ? state.practiceMode : null;
+    var practiceCap = practiceCfg ? Math.round(255 * (practiceCfg.percent || 60) / 100) : 255;
+    var driveModeActive = state.driveMode === "rc" || state.driveMode === "tank";
+    var useModeSwitch = !!(driveModeActive && ((state.modeSwitch && state.modeSwitch.enabled) || (role !== "single" && stateMain.dual.selMode)));
+    var breatheOn = !!(driveModeActive && state.breathe && state.breathe.enabled);
+    var breatheCar = breatheOn ? Math.min(4, Math.max(1, Number(state.breathe.car) || 1)) : 1;
+    var breathePeriods = [4000, 2700, 1800, 1200];
+    var role = currentRole();
+    var isMaster = role === "master", isSlave = role === "slave";
+
+    [ "/*",
+      " * ------------------------------------------------------------",
+      " * 原作者：何政學　新北市立中正國民中學 科技中心",
+      " * 出處：https://zhengxuetech.github.io/powertech/",
+      " * 授權：CC BY-NC-SA 4.0（姓名標示—非商業性—相同方式分享）",
+      " * ------------------------------------------------------------",
+      " */" ].forEach(push);
+    var limit = servoLimit();
+    var activeServos = state.servos.slice(0, limit);
+    if(role !== "single"){
+      genDualHead(push, {
+        master: isMaster, drive: driveModeActive, modeSwitch: useModeSwitch,
+        practiceNote: practiceCfg ? "// 練習模式已啟用：所有馬達最高速度限制為 " + (practiceCfg.percent || 60) + "%（上限 " + practiceCap + "）" : "",
+        devices: function(){
+          activeServos.forEach(function(s){ push("int " + s.name + "_IDLE = " + s.idle + ";"); });
+          push("");
+          state.motors.forEach(function(m){ push("Emakefun_DCMotor *" + m.name + " = mMotorDriver.getMotor(M" + m.slot + ");" + (m.note ? "  // " + m.note : "")); });
+          push("");
+          activeServos.forEach(function(s){ push("Emakefun_Servo *" + s.name + " = mMotorDriver.getServo(" + s.slot + ");" + (s.note ? "  // " + s.note : "")); });
+          push("");
+        },
+        slaveBody: function(add, servos){  // 副板的按鍵邏輯，改成寫進 slaveOut
+          var sst = slaveLinkState(), lines = [];
+          withState(sst, function(){ genBody(function(s){ lines.push(s); }, servos); });
+          var ns = sst.motors.concat(sst.servos).map(function(x){ return x.name.replace(/[^\w]/g, ""); }).filter(Boolean).join("|");
+          var re = new RegExp("\\b(" + ns + ")(?=->|_on\\b|_IDLE\\b)", "g");
+          lines.forEach(function(s){ add(s.replace(re, "S_$1")); });
+        },
+        servoIdle: function(){ activeServos.forEach(function(s){ push("  " + s.name + "->writeServo(" + s.name + "_IDLE);"); }); }
+      });
+    } else {
+    push('#include "Emakefun_MotorDriver.h"');
+    if(driveModeActive){ push('#include "RGBLed.h"'); }
+    if(useModeSwitch){ push('#include "Buzzer.h"'); }
+    push("// 由 PS2 控制配置台自動產生 — 可直接貼上 Arduino IDE 取代原本的 .ino 內容");
+    if(practiceCfg){ push("// 練習模式已啟用：所有馬達最高速度限制為 " + (practiceCfg.percent || 60) + "%（上限 " + practiceCap + "）"); }
+    push("");
+    push("Emakefun_MotorDriver mMotorDriver = Emakefun_MotorDriver(" + state.board.addr + ", MOTOR_DRIVER_BOARD_V" + state.board.version + ");");
+    push("PS2X *ps2x;");
+    push("int psFailCount = 0;  // 連續讀取失敗次數（手把斷線/太遠/沒電偵測用）");
+    if(useModeSwitch){ push("bool tankMode = " + (state.driveMode === "tank" ? "true" : "false") + ";  // 方向鍵切換：false=遙控車模式, true=戰車模式"); }
+    if(driveModeActive){ push("RGBLed statusLed(A1, 1);  // 板載 RGB 燈（A1）：目前模式指示，綠=遙控車, 紅=戰車"); }
+    if(useModeSwitch){ push("Buzzer buzzer(A0);        // 板載蜂鳴器（A0）：切換模式時短嗶確認"); }
+    if(breatheOn){ push("const unsigned long BREATH_PERIOD = " + breathePeriods[breatheCar-1] + ";  // 呼吸燈車號 " + breatheCar + "：一輪的毫秒數，數字越小呼吸越快"); }
+    push("");
+
+    activeServos.forEach(function(s){ push("int " + s.name + "_IDLE = " + s.idle + ";"); });
+    push("");
+    state.motors.forEach(function(m){
+      push("Emakefun_DCMotor *" + m.name + " = mMotorDriver.getMotor(M" + m.slot + ");" + (m.note ? "  // " + m.note : ""));
+    });
+    push("");
+    activeServos.forEach(function(s){
+      push("Emakefun_Servo *" + s.name + " = mMotorDriver.getServo(" + s.slot + ");" + (s.note ? "  // " + s.note : ""));
+    });
+    push("");
+
+    var tgv = toggleVars();
+    if(tgv.length){ push("// 按一下轉、再按一下停：0=停, 1=第一個鍵, 2=第二個鍵"); push("byte " + tgv.join(" = 0, ") + " = 0;"); push(""); }
+    push("void setup() {");
+    push("  Serial.begin(" + state.board.baud + ");");
+    push("  ps2x = mMotorDriver.getSensor(E_PS2X);");
+    push("  mMotorDriver.begin(50);");
+    state.motors.forEach(function(m){ push("  " + m.name + "->setSpeed(255);"); });
+    activeServos.forEach(function(s){ push("  " + s.name + "->writeServo(" + s.name + "_IDLE);"); });
+    if(driveModeActive){
+      push("  statusLed.setColor(40, 0, 40);  // 開機辨識用：不要太亮的紫燈，閃一下方便跟舊版分辨");
+      push("  statusLed.show();");
+      push("  delay(400);");
+      if(state.driveMode === "tank"){
+        push("  statusLed.setColor(255, 0, 0);  // 開機預設戰車模式=紅燈");
+      } else {
+        push("  statusLed.setColor(0, 255, 0);  // 開機預設遙控車模式=綠燈");
+      }
+      push("  statusLed.show();");
+    }
+    push("}");
+    push("");
+
+    push("void loop() {");
+    push("  static int vibrate = 0;");
+    push("  bool psOk = ps2x->read_gamepad(false, vibrate);");
+    push("  if (psOk) { psFailCount = 0; } else if (psFailCount < 100) { psFailCount++; }");
+    push("  if (psFailCount >= 1) {");
+    push("    // 手把訊號讀取失敗（函式庫內已重試 5 次；可能太遠/沒電/斷線）：馬上煞車，不使用錯誤資料，等訊號恢復再繼續");
+    state.motors.forEach(function(m){ push("    " + m.name + "->run(BRAKE);"); });
+    tgv.forEach(function(v){ push("    " + v + " = 0;  // 恢復後要再按一次才轉"); });
+    if(breatheOn){
+      push("    statusLed.setColor(((millis() / 120) % 2) ? 255 : 0, 0, 0);  // 斷線：急促閃紅");
+      push("    statusLed.show();");
+    }
+    push("    return;");
+    push("  }");
+    if(useModeSwitch){
+      push("  if (ps2x->ButtonPressed(" + state.modeSwitch.mixKey + ") && tankMode) {");
+      push("    tankMode = false;");
+      push("    statusLed.setColor(0, 255, 0);  // 遙控車模式=綠燈");
+      push("    statusLed.show();");
+      push("    buzzer.tone(2000, 60);");
+      push("  }");
+      push("  if (ps2x->ButtonPressed(" + state.modeSwitch.tankKey + ") && !tankMode) {");
+      push("    tankMode = true;");
+      push("    statusLed.setColor(255, 0, 0);  // 戰車模式=紅燈");
+      push("    statusLed.show();");
+      push("    buzzer.tone(1000, 60);");
+      push("  }");
+    }
+    if(breatheOn){
+      var tankExpr = useModeSwitch ? "tankMode" : (state.driveMode === "tank" ? "true" : "false");
+      push("  // 呼吸燈：戰車=深紅~粉紅，遙控車=深綠~淺綠；車號越大呼吸越快");
+      push("  {");
+      push("    int t = (int)((millis() % BREATH_PERIOD) * 200UL / BREATH_PERIOD);  // 0..199");
+      push("    if (t > 100) t = 200 - t;                                          // 三角波 0..100..0");
+      push("    if (" + tankExpr + ") {");
+      push("      statusLed.setColor(90 + t * 165 / 100, t * 70 / 100, t * 90 / 100);  // 深紅 -> 粉紅");
+      push("    } else {");
+      push("      statusLed.setColor(t * 80 / 100, 90 + t * 165 / 100, t * 60 / 100);  // 深綠 -> 淺綠");
+      push("    }");
+      push("    statusLed.show();");
+      push("  }");
+    }
+    push("");
+    }  // 單板前半段結束
+
+    if(isSlave && !stateMain.dual.slavePad) push("}");
+    else {
+    genBody(push, true);
     push(isMaster && stateMain.dual.sub && subRows().length ? "  loopWait();" : "  delay(50);");
     push("}");
+    }
 
     if(practiceCfg){
       L = L.map(function(line){
@@ -2399,9 +2687,9 @@
     else{
       banner.style.display = "";
       banner.textContent = r === "master"
-        ? "目前顯示的是【主板】程式。下載後把內容貼進主板的 PS2Car.ino。兩片都要上傳。"
-        : "目前顯示的是【副板】程式。下載後把內容貼進副板的 PS2Car.ino。兩片都要上傳。";
-      if(fname) fname.textContent = r === "master" ? "PS2Car_master.ino" : "PS2Car_slave.ino";
+        ? "目前顯示的是【主板】程式。改按鍵後，只要重新上傳這一份。下載後放進 PS2Car_new_master 資料夾，取代同名檔案；資料夾裡只能有一個 .ino。"
+        : "目前顯示的是【副板固定程式】。燒一次就好，改按鍵不用重燒。下載後放進 PS2Car_new_slave 資料夾，取代同名檔案。";
+      if(fname) fname.textContent = r === "master" ? "PS2Car_new_master.ino" : "PS2Car_new_slave.ino";
     }
     return code;
   }
@@ -2468,6 +2756,7 @@
     var code = genSketch();
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(code).then(function(){
+        markFlashed();
         toast("程式碼已複製，直接貼到 Arduino IDE 即可");
       }).catch(function(){
         toast("複製失敗，請手動選取程式碼區塊");
@@ -2478,7 +2767,8 @@
   });
 
   byId("btnDownload").addEventListener("click", function(){
-    var code = genSketch();
+    var code = genSketch(), role = currentRole();
+    markFlashed();
     (async function(){
       try{
         var downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
@@ -2492,10 +2782,10 @@
         var blob = new Blob([code], {type:"text/plain;charset=utf-8"});
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
-        a.href = url; a.download = (currentRole() === "single") ? "PS2Car.ino" : (currentRole() === "master" ? "PS2Car_master.ino" : "PS2Car_slave.ino");
+        a.href = url; a.download = (role === "single") ? "PS2Car.ino" : (role === "master" ? "PS2Car_new_master.ino" : "PS2Car_new_slave.ino");
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-        toast(currentRole() === "single" ? "已下載 PS2Car.ino，請放進 PS2Car 資料夾（取代原本的同名檔案）" : "已下載，請把內容貼進對應那塊板子的 PS2Car.ino（雙板連線：主板、副板各自一份）");
+        toast(role === "single" ? "已下載 PS2Car.ino，請放進 PS2Car 資料夾（取代原本的同名檔案）" : "已下載 " + a.download + "。請放進 " + a.download.replace(".ino", "") + " 資料夾，取代同名檔案（資料夾裡只能有一個 .ino）");
         return;
       }catch(e){ /* fall through to clipboard fallback */ }
       if(navigator.clipboard && navigator.clipboard.writeText){
